@@ -10,7 +10,6 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Suggests:
-    epitools,
     PHEindicatormethods,
     testthat (>= 3.0.0),
     withr
@@ -22,7 +21,6 @@ Imports:
     DBI,
     odbc,
     haven,
-    labelled,
     ggplot2,
     gt,
     tibble,

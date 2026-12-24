@@ -31,7 +31,7 @@ The pull request descriptions give the detail of each change and what to check a
 | Test file | Covers |
 |---|---|
 | `test-dsr_calculate.R` | The arithmetic and the argument checks |
-| `test-dsr_validation.R` | Every rate against PHEindicatormethods, epitools and `stats::poisson.test()`; skips without the two packages |
+| `test-dsr_validation.R` | Every rate against PHEindicatormethods and `stats::poisson.test()`; the PHEindicatormethods tests skip without it |
 | `test-dsr_funnel.R`, `test-dsr_map.R`, `test-dsr_help.R` | The funnel statistics, the boundaries and map, and the Help tab |
 | `test-episerver_dsr.R` | The app through `shiny::testServer()` with a fake EpiServer (`fake_episerver()` in the file), the SQL builders, and the code generator, whose output is run and compared with the app's tables |
 | `test-episerver_dsr_live.R` | Every query against EpiServer; skipped offline |
@@ -44,6 +44,7 @@ The pull request descriptions give the detail of each change and what to check a
   - Crude and age-specific rates have exact Poisson (Garwood) intervals.
   - DSRs have Dobson et al. (1991) intervals, with exact limits for the total count.
   - OHID's PHEindicatormethods takes the count's limits from Byar's approximation instead, so the validation tests swap the limits before comparing.
+- **Validation without epitools.** CRAN archived `epitools` on 30 Nov 2026, so it left Suggests on 24 Dec 2026. Its two comparisons, crude rates and DSRs with `ageadjust.direct()` and exact limits with `pois.exact()`, passed with 0.5-10.1 from the CRAN archive and were then removed. The other tests cover the same figures: OHID's `calculate_dsr()` the DSRs, and `stats::poisson.test()` the exact limits, to 1e-10 where `pois.exact()` reached about 1e-4. `epiR`, on CRAN, would add sf, flextable and officer for checks that repeat OHID's.
 - **Weights** are the standard population's shares over the age groups in the rates, so the weights of a truncated DSR (an age range) sum to 1 within the range.
 - **Persons** include sex not stated and other sex; males and females do not.
 - **Undefined DSRs.** A DSR is undefined when an age group has events but no population, and `DSRNote` says so.
@@ -193,15 +194,13 @@ The pull request descriptions give the detail of each change and what to check a
 - **Wording of mixed searches.** The info bar joins the two lists with "and" or "or", for example "principal diagnosis I21 or J46 or any procedure [1826]". With several codes on each side it can read ambiguously.
 - **Download with nothing to save.** The Download menu's choices stay available before Calculate, at state level and, for the map, when the boundaries cannot be downloaded. A choice then fails in the browser's downloads. Disabling them would need the server to tell the page when each plot exists.
 - **Boundary cache in tests.** `testthat::test_local()` writes `asgs2021_sa3_ACT_v1.rds` to the user's cache folder (`R_USER_CACHE_DIR`), on `main` too. No test file does so when run alone, and the test responsible was not found.
-- **R CMD check notes,** also on `main`:
-  - "Namespace in Imports field not imported from: 'labelled'";
-  - the examples write two files to the sass cache.
+- **R CMD check note,** also on `main`: the examples write two files to the sass cache.
 
 ## How to check a change
 
 **Offline:**
 - Run the three commands in CLAUDE.md. With no EpiServer, these tests skip: 18 that need EpiServer, 1 that needs an ODBC driver, and 1 that needs the ABS service when it cannot be reached. In a cloud session, run the check in a UTF-8 locale (see Pitfalls in `dev/harness/README.md`).
-- `test-dsr_validation.R` needs `PHEindicatormethods` and `epitools`, and skips without them.
+- The `test-dsr_validation.R` tests that use `PHEindicatormethods` skip without it.
 - For the app in a browser, run `Rscript dev/harness/run_app.R dev/harness/dsr_calculator.js <output dir>`. Compare the output with the results recorded in `dev/harness/README.md`, and look at the screenshots.
 - For the live tests, run `Rscript dev/harness/dryrun_live.R`.
 - When a SQL builder changes, update `dev/harness/fake_episerver.R`, and `dev/harness/fake_live.R` if the live tests send the query. Add or update a live test too (CLAUDE.md).

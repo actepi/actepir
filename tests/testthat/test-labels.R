@@ -21,7 +21,7 @@ test_that("load episerver data with labels", {
   expect_equal(ncol(result), 3)
   expect_equal(sum(result$count), 2200)
   
-  expect_true(all(c("Male", "Female") %in% sjlabelled::as_label(result$RSEX_Y20) ))
+  expect_true(all(c("Male", "Female") %in% haven::as_factor(result$RSEX_Y20) ))
   
   
 })
