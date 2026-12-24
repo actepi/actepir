@@ -62,7 +62,7 @@ Run all three before pushing whenever R code, roxygen comments or tests change.
 - Runtime dependencies go in `Imports`. `Suggests` is for test-only packages.
 - One mechanism per job. Do not add a second way to do or configure something the package already supports. If the existing mechanism is inadequate, change it.
 - Every EpiServer connection goes through `episerver_connect()`. Functions that connect pass connection arguments through `...`, documented with `@inheritDotParams episerver_connect encrypt trust_certificate`.
-- Do not add R option or environment variable fallbacks for connection arguments. That approach was tried and rejected as unintuitive. The fallback still present in `episerver_connect()` is due for removal. Do not extend it or rely on it.
+- Do not add R option or environment variable fallbacks for connection arguments. That approach was tried and rejected as unintuitive. The fallback in `episerver_connect()` (the `actepir.encrypt` and `actepir.trust_certificate` options and the `ACTEPIR_ENCRYPT` and `ACTEPIR_TRUST_CERTIFICATE` variables) stays as it is, by the maintainer's decision. Do not extend it, rely on it or add others.
 - `proxy_actgov_toggle()` is legacy. Leave it as it is.
 - RStudio integration is limited to what `inst/rstudio/` supports: addins and project templates. RStudio has no API for adding menu bar items.
 - Shiny apps follow `dev/reference/app-style.md`. Spacing, type and shared components come from `.epi_theme()` and `.epi_app_style()`, not from CSS in each app.

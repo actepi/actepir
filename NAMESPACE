@@ -35,29 +35,35 @@ export(use_epi_themes)
 import(ggplot2)
 import(gt)
 import(rstudioapi)
-importFrom(DBI,dbConnect)
-importFrom(DBI,dbDisconnect)
-importFrom(DBI,dbGetQuery)
-importFrom(DBI,dbIsValid)
+importFrom(DBI,
+  dbConnect,
+  dbDisconnect,
+  dbGetQuery,
+  dbIsValid
+)
 importFrom(dbplyr,in_catalog)
-importFrom(dplyr,case_match)
-importFrom(dplyr,case_when)
-importFrom(dplyr,collect)
-importFrom(dplyr,filter)
-importFrom(dplyr,group_by)
-importFrom(dplyr,if_else)
-importFrom(dplyr,mutate)
-importFrom(dplyr,pull)
-importFrom(dplyr,reframe)
-importFrom(dplyr,relocate)
-importFrom(dplyr,rename)
-importFrom(dplyr,row_number)
-importFrom(dplyr,select)
-importFrom(dplyr,summarise)
-importFrom(dplyr,tbl)
-importFrom(dplyr,ungroup)
-importFrom(ggplot2,discrete_scale)
-importFrom(ggplot2,scale_fill_gradientn)
+importFrom(dplyr,
+  case_match,
+  case_when,
+  collect,
+  filter,
+  group_by,
+  if_else,
+  mutate,
+  pull,
+  reframe,
+  relocate,
+  rename,
+  row_number,
+  select,
+  summarise,
+  tbl,
+  ungroup
+)
+importFrom(ggplot2,
+  discrete_scale,
+  scale_fill_gradientn
+)
 importFrom(grDevices,colorRampPalette)
 importFrom(haven,labelled)
 importFrom(magrittr,"%>%")
