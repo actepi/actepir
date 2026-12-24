@@ -9,10 +9,6 @@
 #' 
 #' @keywords episerver
 #' 
-#' @importFrom dplyr tbl
-#' @importFrom dbplyr in_catalog
-#' @importFrom magrittr %>%
-#' 
 #' @export
 #' 
 #' @examples 
@@ -37,7 +33,7 @@ episerver_lazytable <- function(con, table, schema="dbo", db="Analysis") {
   }
   
   # establish connection and pass to lazy query
-  lazytable = con %>% dplyr::tbl(dbplyr::in_catalog(db,schema,table))
+  lazytable = con |> dplyr::tbl(dbplyr::in_catalog(db,schema,table))
   
   return(lazytable)
   

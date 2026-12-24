@@ -11,9 +11,6 @@
 #'
 #' @keywords gpplot2
 #'
-#' @importFrom ggplot2 discrete_scale
-#' @importFrom ggplot2 scale_fill_gradientn
-#' 
 #' @export
 #' 
 #' @examples 

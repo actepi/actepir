@@ -46,8 +46,6 @@
 #'
 #' @keywords episerver database metadata
 #'
-#' @importFrom DBI dbGetQuery dbDisconnect dbIsValid
-#'
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #' 
 #' @export

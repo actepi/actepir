@@ -82,10 +82,6 @@
 #' 
 #' @keywords database episerver connection odbc
 #' 
-#' @importFrom DBI dbConnect
-#' @importFrom odbc odbc
-#' @import rstudioapi
-#' 
 #' @export
 #' 
 #' @examples 
@@ -127,14 +123,6 @@ episerver_connect <- function(driver = NULL, max_attempts = 10,
                                    Sys.getenv("ACTEPIR_TRUST_CERTIFICATE", unset = "Yes"))
   }
   
-  # Close any existing connections with the same signature first
-  tryCatch({
-    existing_cons <- dbListConnections(odbc::odbc())
-    if(length(existing_cons) > 0) {
-      lapply(existing_cons, dbDisconnect)
-    }
-  }, error = function(e) invisible(NULL))
-  
   # Define params
   srv = episerver_serverdetails("server")
   prt = episerver_serverdetails("port")
@@ -172,7 +160,7 @@ episerver_connect <- function(driver = NULL, max_attempts = 10,
     
     # Suppress all the ODBC driver noise
     result <- tryCatch({
-      capture.output({
+      utils::capture.output({
         conn <- suppressMessages(suppressWarnings({
           do.call(DBI::dbConnect, conn_args)
         }))

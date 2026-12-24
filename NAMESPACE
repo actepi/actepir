@@ -32,42 +32,4 @@ export(proxy_actgov_toggle)
 export(use_epi_analysis)
 export(use_epi_document)
 export(use_epi_themes)
-import(ggplot2)
-import(gt)
-import(rstudioapi)
-importFrom(DBI,
-  dbConnect,
-  dbDisconnect,
-  dbGetQuery,
-  dbIsValid
-)
-importFrom(dbplyr,in_catalog)
-importFrom(dplyr,
-  case_match,
-  case_when,
-  collect,
-  filter,
-  group_by,
-  if_else,
-  mutate,
-  pull,
-  reframe,
-  relocate,
-  rename,
-  row_number,
-  select,
-  summarise,
-  tbl,
-  ungroup
-)
-importFrom(ggplot2,
-  discrete_scale,
-  scale_fill_gradientn
-)
-importFrom(grDevices,colorRampPalette)
-importFrom(haven,labelled)
-importFrom(magrittr,"%>%")
-importFrom(odbc,odbc)
-importFrom(purrr,modify_if)
-importFrom(stringr,str_split_i)
-importFrom(tibble,rownames_to_column)
+importFrom(dplyr,.data)

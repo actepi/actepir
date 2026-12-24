@@ -4,8 +4,6 @@
 #' @param reverse Boolean indicating whether the palette should be reversed
 #' @param ... Additional arguments to pass to colorRampPalette()
 #'
-#' @importFrom grDevices colorRampPalette
-#' 
 #' @keywords internal
 #' 
 #' @export

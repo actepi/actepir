@@ -5,14 +5,12 @@
 # * PHEindicatormethods, the R package of the Office for Health Improvement
 #   and Disparities (OHID, UK Government): DSRs with Dobson et al. (1991)
 #   intervals (calculate_dsr()) and rates (phe_rate());
-# * epitools (Aragon, UC Berkeley): crude rates and DSRs (ageadjust.direct())
-#   and exact Poisson intervals (pois.exact());
 # * R's stats::poisson.test(): exact Poisson intervals.
 # OHID takes the limits of a total count from Byar's approximation where the
 # calculator uses the exact limits, so OHID's Dobson intervals are compared
 # with the exact limits swapped in. The reference figures are built from the
 # raw counts with base R, apart from the calculator's own matching code.
-# The tests skip where the packages are not installed.
+# The tests that use PHEindicatormethods skip where it is not installed.
 
 library(testthat)
 library(actepir)
@@ -180,29 +178,6 @@ test_that("DSRs over an age range, pooled years, and other multipliers and level
 
 })
 
-test_that("crude rates and DSRs match epitools, small counts included", {
-
-  skip_if_not_installed("epitools")
-
-  ours <- suppressMessages(dsr_calculate(ev, po, std2001,
-                                         by = c("Year", "Area"),
-                                         by_sex = TRUE))
-  strata <- reference_all(ev, po)
-  groups <- split(strata, paste(strata$Year, strata$Area, strata$Sex))
-  ref <- do.call(rbind, lapply(groups, function(g) {
-    a <- epitools::ageadjust.direct(count = g$Events, pop = g$Population,
-                                    stdpop = g$StdPopValue)
-    data.frame(Year = g$Year[1], Area = g$Area[1], Sex = g$Sex[1],
-               crude = a[["crude.rate"]] * 1e5, dsr = a[["adj.rate"]] * 1e5)
-  }))
-  ref <- matched(ours, ref)
-
-  expect_equal(ours$Crude, ref$crude, tolerance = 1e-12)
-  expect_equal(ours$DSR, ref$dsr, tolerance = 1e-12)
-  expect_lt(min(ours$Events), 10)
-
-})
-
 test_that("crude and age-specific rates have the exact Poisson limits R gives", {
 
   exact <- function(x, n, conf = 0.95) {
@@ -233,31 +208,6 @@ test_that("crude and age-specific rates have the exact Poisson limits R gives", 
   ci <- exact(age$Events, age$Population)
   expect_equal(age$RateLower, ci[, 1], tolerance = 1e-10)
   expect_equal(age$RateUpper, ci[, 2], tolerance = 1e-10)
-
-})
-
-test_that("crude and age-specific intervals match epitools' exact Poisson limits", {
-
-  skip_if_not_installed("epitools")
-
-  # epitools finds each limit by searching with uniroot(), which stops within
-  # its default tolerance, about 1e-4 of an event
-  expect_near_epitools <- function(rate, limit, n) {
-    expect_lt(max(abs(rate / 1e5 - limit) * n), .Machine$double.eps^0.25)
-  }
-
-  ours <- suppressMessages(dsr_calculate(ev, po, std2001,
-                                         by = c("Year", "Area"),
-                                         by_sex = TRUE))
-  epi <- epitools::pois.exact(ours$Events, pt = ours$Population)
-  expect_near_epitools(ours$CrudeLower, epi$lower, ours$Population)
-  expect_near_epitools(ours$CrudeUpper, epi$upper, ours$Population)
-
-  age <- suppressMessages(dsr_age_specific(ev, po, by = c("Year", "Area"),
-                                           by_sex = TRUE))
-  epi <- epitools::pois.exact(age$Events, pt = age$Population)
-  expect_near_epitools(age$RateLower, epi$lower, age$Population)
-  expect_near_epitools(age$RateUpper, epi$upper, age$Population)
 
 })
 

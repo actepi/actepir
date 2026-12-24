@@ -54,12 +54,6 @@
 #' 
 #' @keywords database episerver connection
 #' 
-#' @importFrom DBI dbConnect
-#' @importFrom odbc odbc
-#' @importFrom dplyr tbl
-#' @importFrom dbplyr in_catalog
-#' @importFrom magrittr %>%
-#' 
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #' 
 #' @export
@@ -70,12 +64,12 @@
 #' apc_tbl <- episerver_quickconnect("APC")
 #' 
 #' # Use with dplyr operations (still lazy, not collected yet)
-#' filtered_data <- apc_tbl %>%
-#'   filter(date >= "2023-01-01") %>%
-#'   select(id, date, value)
+#' filtered_data <- apc_tbl |>
+#'   dplyr::filter(date >= "2023-01-01") |>
+#'   dplyr::select(id, date, value)
 #' 
 #' # Execute query and collect results
-#' results <- filtered_data %>% collect()
+#' results <- filtered_data |> dplyr::collect()
 #' 
 #' # Connect to table in different database
 #' archive_tbl <- episerver_quickconnect(

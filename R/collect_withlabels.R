@@ -10,8 +10,6 @@
 #'
 #' @keywords episerver
 #'
-#' @importFrom dplyr collect
-#'
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #'
 #' @export
@@ -20,12 +18,12 @@
 #' \dontrun{
 #' # One-step process: apply labels as part of collect()
 #' # statement when a dbplyr lazy object is passed to it
-#' dat = episerver_quickconnect("APC") %>%
+#' dat = episerver_quickconnect("APC") |>
 #'   collect_withlabels()
 #'
 #' # One-step process: apply labels as part of collect()
 #' # statement but source labels from one label table
-#' dat = episerver_quickconnect("APC", db = "HospitalAPC") %>%
+#' dat = episerver_quickconnect("APC", db = "HospitalAPC") |>
 #'   collect_withlabels(
 #'     lbl_table = "DataLabelsNew",
 #'     lbl_schema = "dbo",

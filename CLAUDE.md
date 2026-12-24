@@ -60,6 +60,7 @@ Run all three before pushing whenever R code, roxygen comments or tests change.
 ## Code conventions
 
 - Runtime dependencies go in `Imports`. `Suggests` is for test-only packages.
+- Call every function from another package with its prefix (`pkg::fn()`), stats, utils, tools and grDevices included. Base R and actepir's own functions take none. Do not add `@import` or `@importFrom` tags: the only import is dplyr's `.data`, for column names inside dplyr functions (`.data$name`). Use the native pipe `|>`. With `codetools` installed, R CMD check reports an unprefixed call as "no visible global function definition".
 - One mechanism per job. Do not add a second way to do or configure something the package already supports. If the existing mechanism is inadequate, change it.
 - Every EpiServer connection goes through `episerver_connect()`. Functions that connect pass connection arguments through `...`, documented with `@inheritDotParams episerver_connect encrypt trust_certificate`.
 - Do not add R option or environment variable fallbacks for connection arguments. That approach was tried and rejected as unintuitive. The fallback in `episerver_connect()` (the `actepir.encrypt` and `actepir.trust_certificate` options and the `ACTEPIR_ENCRYPT` and `ACTEPIR_TRUST_CERTIFICATE` variables) stays as it is, by the maintainer's decision. Do not extend it, rely on it or add others.

@@ -73,7 +73,7 @@ Rows from \code{ref.DataProperties} are returned in the layout of \code{DataLabe
 labels = episerver_getlabels("APC")
 
 # Import the labels of a lazy table
-labels = episerver_quickconnect("ED") \%>\%
+labels = episerver_quickconnect("ED") |>
   episerver_getlabels()
 
 # Import APC labels from one label table, in a non-default location

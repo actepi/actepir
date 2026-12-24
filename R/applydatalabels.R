@@ -16,20 +16,7 @@
 #' 
 #' @keywords labels
 #' 
-#' @importFrom DBI dbConnect
-#' @importFrom odbc odbc
-#' @importFrom dplyr group_by
-#' @importFrom dplyr ungroup
-#' @importFrom dplyr mutate
-#' @importFrom dplyr filter
-#' @importFrom dplyr group_by
-#' @importFrom dplyr summarise
-#' @importFrom dplyr reframe
-#' @importFrom dplyr row_number
-#' @importFrom dplyr if_else
-#' @importFrom purrr modify_if
-#' @importFrom haven labelled
-#' @importFrom magrittr %>%
+#' @importFrom dplyr .data
 #' 
 #' @export
 #' 
@@ -39,8 +26,8 @@
 #' # and save to object, then apply labels as 
 #' # last step in downloading data
 #' lab = episerver_getlabels("APC")
-#' dat = episerver_connect("APC") %>% 
-#'   collect() %>% 
+#' dat = episerver_connect("APC") |> 
+#'   dplyr::collect() |> 
 #'   applydatalabels(lab)
 #' }
 #' 
@@ -50,32 +37,32 @@ applydatalabels <- function(data = parent.frame(), labels = NULL) {
   names(labels) <- base::tolower(names(labels))
   
   # clean and prepare labels file
-  label_info = labels %>% 
+  label_info = labels |> 
     
     # standardise names and types, which match in any case
-    dplyr::mutate(varname = tolower(varname), labeltype = tolower(labeltype)) %>% 
+    dplyr::mutate(varname = tolower(.data$varname), labeltype = tolower(.data$labeltype)) |> 
     
     # remove duplicate entries
-    dplyr::group_by(varname,labeltype,datacode) %>% 
-    dplyr::mutate(rank=dplyr::row_number()) %>% 
-    dplyr::filter(rank == 1) %>% 
-    dplyr::ungroup() %>% 
+    dplyr::group_by(.data$varname,.data$labeltype,.data$datacode) |> 
+    dplyr::mutate(rank=dplyr::row_number()) |> 
+    dplyr::filter(.data$rank == 1) |> 
+    dplyr::ungroup() |> 
     
-    dplyr::filter(labeltype %in% c("opt","var")) %>% 
+    dplyr::filter(.data$labeltype %in% c("opt","var")) |> 
     
     # roll up into lists, one row per variable, with NA for a variable
     # that has value labels but no variable label
-    dplyr::group_by(varname) %>%
+    dplyr::group_by(.data$varname) |>
     dplyr::reframe(
-      variable_label = labelname[labeltype == "var"][1],
-      labels = list(setNames(as.character(labelname[labeltype == "opt"]), as.character(datacode[labeltype == "opt"])))
+      variable_label = .data$labelname[.data$labeltype == "var"][1],
+      labels = list(stats::setNames(as.character(.data$labelname[.data$labeltype == "opt"]), as.character(.data$datacode[.data$labeltype == "opt"])))
     )
   
   # nullify zero-length character list (for vars with no value labels)
-  label_info = label_info %>%
-    mutate(
-      labels = purrr::modify_if(labels, ~ length(.) == 0, ~ NA_character_),
-      zeroflag = dplyr::if_else(is.na(labels),1,0)
+  label_info = label_info |>
+    dplyr::mutate(
+      labels = purrr::modify_if(.data$labels, ~ length(.) == 0, ~ NA_character_),
+      zeroflag = dplyr::if_else(is.na(.data$labels),1,0)
     )
   
   # apply labels to data
@@ -105,7 +92,7 @@ applydatalabels <- function(data = parent.frame(), labels = NULL) {
         
       } else if (is.character(data[[var]])) {
         
-        data[[var]] <- haven::labelled(data[[var]], setNames(names(lbls), lbls))
+        data[[var]] <- haven::labelled(data[[var]], stats::setNames(names(lbls), lbls))
         
       }
       
