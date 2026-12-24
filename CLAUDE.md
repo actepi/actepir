@@ -15,8 +15,8 @@ R package for analysts in the Epidemiology Section, ACT Health and Community Ser
 
 ## Workflow
 
-- Work only on the session branch. Never push to `main`. One logical change per branch and pull request.
-- The maintainer pulls each branch onto a machine inside the network, tests it against EpiServer, and merges only if it passes. Write the pull request description for that step:
+- Never push to `main`. One logical change per branch and pull request. A session's first pull request uses the session branch. The maintainer squash-merges and GitHub then deletes the branch, so put each later pull request on a new branch from `main`, named `claude/<topic>`, and never re-create a merged branch.
+- The maintainer checks out each branch on a machine inside the network, tests it against EpiServer, and merges only if it passes. Write the pull request description for that step, starting with the commands that check out the branch (`git fetch origin` and `git switch <branch>`):
   1. what changed and why;
   2. what was verified offline, with the commands run and their results;
   3. what could not be verified offline, with the exact calls the maintainer should run against EpiServer to confirm it. Give focused test commands rather than the whole suite: the offline tests (`testthat::test_local(filter = "_live", invert = TRUE)`) and the live test files the change touches (`testthat::test_local(filter = "<name>_live")`). Say when a change to shared code, such as `R/epi_app.R`, the labels code or a test helper, calls for the whole suite.
