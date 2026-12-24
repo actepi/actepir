@@ -204,7 +204,7 @@ The plan of 25 Oct 2026 also had the dictionary tables (its pull request 3, buil
 - **The Tables and Var Finder tabs on EpiServer.** The maintainer's live tests passed and found the load times very good (26 Oct 2026).
 - **Searching the Table list.** selectize ignores typing in a single select while it holds an item, so the analyst deletes the table shown with Backspace before typing. This is how every single select in the apps behaves; the Help tab says so.
 - **Query times.** Choosing a table runs three queries (the pick, the rows and the columns), and a fourth for the value labels, which are shown by default; choosing a schema runs the tables query and the dataset labels query, which reads the table names held by every label table but the last. Their times on EpiServer have not been measured.
-- **Environment.** This session's environment had R 4.6.1 and every dependency (30 of 30 packages loadable in `/var/log/r-setup.log`). roxygen2 was 8.1.1, so 8.0.0 was installed for the session, as `dev/harness/README.md` describes.
+- **Environment.** On 24 Dec 2026 the cloud session had R 4.6.2, and 27 of 28 packages loadable in `/var/log/r-setup.log`: `epitools`, in Suggests, could not be installed (see `dev/harness/README.md`). Its roxygen2 was 8.1.2, the version on the maintainer's machine, which `DESCRIPTION` records since that day. The maintainer's machine has R 4.5.3.
 
 ## How to check a change
 
