@@ -11,11 +11,7 @@
 #'
 #' @keywords gt table acthd palette color
 #'
-#' @import gt
-#' @importFrom dplyr pull
-#' @importFrom dplyr mutate
-#' @importFrom dplyr filter
-#' @importFrom dplyr case_match
+#' @importFrom dplyr .data
 #' 
 #' @export
 #' 
@@ -34,25 +30,25 @@ acthd_gt_theme <- function(x, palette = "web_blues", single = FALSE, reverse = F
   
   # Access palette list
   p = acthd_list_palettes(detail="all",objtype = "df") |>
-    dplyr::filter(palette_name == palette)
+    dplyr::filter(.data$palette_name == palette)
   
   # take minimum and maximum colours
   c1 = p |> 
     dplyr::filter(
-      color_order == dplyr::case_match(reverse, 
-                                       FALSE ~ base::min(color_order), 
-                                       TRUE ~ base::max(color_order)) 
+      .data$color_order == dplyr::case_match(reverse, 
+                                             FALSE ~ base::min(.data$color_order), 
+                                             TRUE ~ base::max(.data$color_order)) 
       ) |> 
-    dplyr::select(hex_code) |>
+    dplyr::select("hex_code") |>
     dplyr::pull()
   
   c2 = p |> 
     dplyr::filter(
-      color_order == dplyr::case_match(reverse, 
-                                       FALSE ~ base::max(color_order), 
-                                       TRUE ~ base::min(color_order)) 
+      .data$color_order == dplyr::case_match(reverse, 
+                                             FALSE ~ base::max(.data$color_order), 
+                                             TRUE ~ base::min(.data$color_order)) 
       ) |> 
-    dplyr::select(hex_code) |>
+    dplyr::select("hex_code") |>
     dplyr::pull()
   
   # Apply single colour uniformity, if requested
@@ -71,62 +67,62 @@ acthd_gt_theme <- function(x, palette = "web_blues", single = FALSE, reverse = F
   x |>
     
     # Set the header row(s) to c1 value with no borders except the bottom
-    tab_style(
+    gt::tab_style(
       style = list(
-        cell_fill(color = c1),
-        cell_text(color = htc),
-        cell_borders(sides = "bottom", color = "transparent", weight = px(1)),
-        cell_borders(sides = "top", color = "transparent", weight = px(1)),
-        cell_borders(sides = "left", color = "white", weight = px(0)),
-        cell_borders(sides = "right", color = "white", weight = px(0))
+        gt::cell_fill(color = c1),
+        gt::cell_text(color = htc),
+        gt::cell_borders(sides = "bottom", color = "transparent", weight = gt::px(1)),
+        gt::cell_borders(sides = "top", color = "transparent", weight = gt::px(1)),
+        gt::cell_borders(sides = "left", color = "white", weight = gt::px(0)),
+        gt::cell_borders(sides = "right", color = "white", weight = gt::px(0))
       ),
-      locations = cells_column_labels(columns=everything())
+      locations = gt::cells_column_labels(columns=gt::everything())
       ) |>
     
     # Set white vertical lines between each column in the body
-    tab_style(
+    gt::tab_style(
       style = list(
-        cell_borders(sides = "left", color = "white", weight = px(1)),
-        cell_borders(sides = "right", color = "white", weight = px(1))
+        gt::cell_borders(sides = "left", color = "white", weight = gt::px(1)),
+        gt::cell_borders(sides = "right", color = "white", weight = gt::px(1))
       ),
-      locations = cells_body(columns = everything())
+      locations = gt::cells_body(columns = gt::everything())
       ) |>
     
     # Set horizontal lines between rows to c2 value
-    tab_style(
+    gt::tab_style(
       style = list(
-        cell_borders(sides = "bottom", color = c2, weight = px(1)),
-        cell_borders(sides = "top", color = "transparent", weight = px(0))
+        gt::cell_borders(sides = "bottom", color = c2, weight = gt::px(1)),
+        gt::cell_borders(sides = "top", color = "transparent", weight = gt::px(0))
       ),
-      locations = cells_body(rows = everything())
+      locations = gt::cells_body(rows = gt::everything())
       ) |>
     
     # Remove external borders for the body
-    tab_style(
+    gt::tab_style(
       style = list(
-        cell_borders(sides = c("top", "left", "right"), color = "transparent", weight = px(0))
+        gt::cell_borders(sides = c("top", "left", "right"), color = "transparent", weight = gt::px(0))
       ),
-      locations = cells_body(columns = everything())
+      locations = gt::cells_body(columns = gt::everything())
       ) |>
     
     # Align the first column to the left
-    cols_align(
+    gt::cols_align(
       align = "left",
       columns = 1
       ) |>
     
     # Align all other columns to the right
-    cols_align(
+    gt::cols_align(
       align = "auto",
-      columns = 2:last_col()
+      columns = 2:dplyr::last_col()
       ) |>
     
     # Set global table definitions: vertical padding to the header and horizontal padding
-    tab_options(
-      column_labels.padding = px(12),
-      data_row.padding = px(8),
-      table.font.size = px(12)
+    gt::tab_options(
+      column_labels.padding = gt::px(12),
+      data_row.padding = gt::px(8),
+      table.font.size = gt::px(12)
     ) |> 
-    opt_horizontal_padding(scale = 2.0)
+    gt::opt_horizontal_padding(scale = 2.0)
   
 }

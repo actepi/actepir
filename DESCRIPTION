@@ -21,7 +21,6 @@ Imports:
     purrr,
     DBI,
     odbc,
-    magrittr,
     haven,
     labelled,
     ggplot2,

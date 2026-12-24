@@ -26,15 +26,6 @@
 #'
 #' @return A tibble of the labels in the layout of `DataLabels`: `Dataset` (the table's name), `VarName` (the column), `LabelType` (`Var` for a variable label, `Opt` for a value label), `DataCode` (the code of a value label) and `LabelName` (the label). Variable labels come first, then value labels in code order.
 #'
-#' @importFrom DBI dbConnect
-#' @importFrom odbc odbc
-#' @importFrom dplyr case_when
-#' @importFrom dplyr filter
-#' @importFrom dplyr tbl
-#' @importFrom dplyr collect
-#' @importFrom dbplyr in_catalog
-#' @importFrom magrittr %>%
-#'
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #'
 #' @export
@@ -46,7 +37,7 @@
 #' labels = episerver_getlabels("APC")
 #'
 #' # Import the labels of a lazy table
-#' labels = episerver_quickconnect("ED") %>%
+#' labels = episerver_quickconnect("ED") |>
 #'   episerver_getlabels()
 #'
 #' # Import APC labels from one label table, in a non-default location

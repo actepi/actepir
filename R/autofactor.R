@@ -57,11 +57,11 @@ autofactor <- function(dfdata = parent.frame(), dflabels, vars, order=NULL, suff
   
   names(dflabels) <- tolower(names(dflabels)) # ensure lowercase column names on dflabel
   
-  dflabels <- subset(dflabels, subset =       # subset/filter dflabels to only the var(s) supplied in function call 
-                       varname %in% vars 
-                     & toupper(labeltype) == 'OPT' 
-                     & toupper(datatype) == 'INT'
-  )
+  dflabels <- dflabels[which(                 # subset/filter dflabels to only the var(s) supplied in function call 
+                       dflabels$varname %in% vars 
+                     & toupper(dflabels$labeltype) == 'OPT' 
+                     & toupper(dflabels$datatype) == 'INT'
+  ), , drop = FALSE]
   
   dflabels <- dflabels[with(dflabels, order(
     varname
@@ -77,10 +77,10 @@ autofactor <- function(dfdata = parent.frame(), dflabels, vars, order=NULL, suff
       newcol = paste0(vars[i],suffix)
       
       # subset again to specific var
-      tmplabels <- subset(dflabels, subset = varname==vars[i]) 
+      tmplabels <- dflabels[which(dflabels$varname==vars[i]), , drop = FALSE] 
       
       # get a list of values with no associated label
-      nona   <- unique(na.omit(dfdata[[oldcol]]))              # unique list of non-NA values
+      nona   <- unique(stats::na.omit(dfdata[[oldcol]]))              # unique list of non-NA values
       nolabs <- unique(nona[!nona %in% tmplabels$datacode])    # list of non-NA values without a label
       
       # if unlabelled data detected...

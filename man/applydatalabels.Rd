@@ -30,8 +30,8 @@ All columns should be character.  VarName is matched to the column names of the 
 # and save to object, then apply labels as 
 # last step in downloading data
 lab = episerver_getlabels("APC")
-dat = episerver_connect("APC") \%>\% 
-  collect() \%>\% 
+dat = episerver_connect("APC") |> 
+  dplyr::collect() |> 
   applydatalabels(lab)
 }
 

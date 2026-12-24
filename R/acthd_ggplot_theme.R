@@ -6,8 +6,6 @@
 #'
 #' @keywords gpplot2 internal
 #'
-#' @import ggplot2
-#' 
 #' @examples 
 #' # Normal theme application
 #' ggplot2::ggplot(ggplot2::mpg, ggplot2::aes(manufacturer, fill = manufacturer)) +
@@ -23,65 +21,65 @@
 #'  
 acthd_ggplot_theme <- function(flip=FALSE) {
   
-  thm = theme(
+  thm = ggplot2::theme(
     
     # Overall settings
-    text = element_text(color = "#333740"),
-    title = element_text(face = "bold", size = 10),
-    line = element_line(color = "#e6e5e5"),
+    text = ggplot2::element_text(color = "#333740"),
+    title = ggplot2::element_text(face = "bold", size = 10),
+    line = ggplot2::element_line(color = "#e6e5e5"),
     
     # Title
-    plot.title = element_text(
+    plot.title = ggplot2::element_text(
       color = "#333740", hjust = 0, face = "bold", size = 14,
-      margin = margin(0,0,0.75,0,"cm")
+      margin = ggplot2::margin(0,0,0.75,0,"cm")
     ),
     
     # Legend
     legend.position = "right", 
-    legend.title=element_blank(),
+    legend.title=ggplot2::element_blank(),
     
     # Plot and borders
-    plot.margin = margin(0.5, 0.5, 0.5, 0.5, "cm"),
+    plot.margin = ggplot2::margin(0.5, 0.5, 0.5, 0.5, "cm"),
     
-    panel.background = element_rect(fill = "#FFFFFF"),
+    panel.background = ggplot2::element_rect(fill = "#FFFFFF"),
     #axis.line.x = element_line(linetype = "solid"),
     
     # Gridlines
-    panel.grid = element_line(color = "#e6e5e5", linetype = "solid"),
+    panel.grid = ggplot2::element_line(color = "#e6e5e5", linetype = "solid"),
     
     # Axis elements
-    axis.title = element_text(face = "bold", size = 9),
-    axis.text  = element_text(size = 9),
+    axis.title = ggplot2::element_text(face = "bold", size = 9),
+    axis.text  = ggplot2::element_text(size = 9),
     
     # Axis ticks
-    axis.ticks = element_line(color = "#e6e5e5"),
+    axis.ticks = ggplot2::element_line(color = "#e6e5e5"),
     #axis.ticks.x = element_blank()
     #axis.ticks.y = element_blank()
     
     # X (vertical grids)
-    panel.grid.major.x  = element_blank(),
-    panel.grid.minor.x  = element_blank(),
-    axis.ticks.x        = element_blank(),
+    panel.grid.major.x  = ggplot2::element_blank(),
+    panel.grid.minor.x  = ggplot2::element_blank(),
+    axis.ticks.x        = ggplot2::element_blank(),
     
     # Y (horizontal grids)
-    panel.grid.major.y  = element_line(),
-    panel.grid.minor.y  = element_line(),
-    axis.ticks.y        = element_line()
+    panel.grid.major.y  = ggplot2::element_line(),
+    panel.grid.minor.y  = ggplot2::element_line(),
+    axis.ticks.y        = ggplot2::element_line()
   )
   
   if (flip) {
     
-    thm = thm + theme(
+    thm = thm + ggplot2::theme(
       
       # X (vertical grids)
-      panel.grid.major.x  = element_line(),
-      panel.grid.minor.x  = element_line(),
-      axis.ticks.x        = element_line(),
+      panel.grid.major.x  = ggplot2::element_line(),
+      panel.grid.minor.x  = ggplot2::element_line(),
+      axis.ticks.x        = ggplot2::element_line(),
       
       # Y (horizontal grids)
-      panel.grid.major.y  = element_blank(),
-      panel.grid.minor.y  = element_blank(),
-      axis.ticks.y        = element_blank()
+      panel.grid.major.y  = ggplot2::element_blank(),
+      panel.grid.minor.y  = ggplot2::element_blank(),
+      axis.ticks.y        = ggplot2::element_blank()
     )
     
   }

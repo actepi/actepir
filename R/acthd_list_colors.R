@@ -7,9 +7,6 @@
 #' 
 #' @keywords colors
 #' 
-#' @importFrom tibble rownames_to_column
-#' @importFrom dplyr rename
-#' 
 #' @export
 #' 
 #' @examples 
@@ -44,10 +41,9 @@ acthd_list_colors <- function(detail = "names", objtype = "list") {
   } else if (objtype == "df") {
     
     result = palette |> 
-      base::unlist() %>% 
-      base::as.data.frame() |>
-      tibble::rownames_to_column("color_name") |>
-      dplyr::rename(hex_code=".")
+      base::unlist() |> 
+      base::as.data.frame(nm = "hex_code") |>
+      tibble::rownames_to_column("color_name")
     
     if (detail == "all") {
       result = result

@@ -7,16 +7,7 @@
 #' 
 #' @keywords palettes
 #' 
-#' @importFrom tibble rownames_to_column
-#' @importFrom dplyr group_by
-#' @importFrom dplyr ungroup
-#' @importFrom dplyr mutate
-#' @importFrom dplyr filter
-#' @importFrom dplyr select
-#' @importFrom dplyr relocate
-#' @importFrom dplyr row_number
-#' @importFrom stringr str_split_i
-#' @importFrom magrittr %>%
+#' @importFrom dplyr .data
 #' 
 #' @export
 #' 
@@ -52,17 +43,16 @@ acthd_list_palettes <- function(detail = "names", objtype = "list") {
     } else if (objtype == "df") {
     
     result = palette |> 
-      base::unlist() %>% 
-      base::as.data.frame() |>
+      base::unlist() |> 
+      base::as.data.frame(nm = "hex_code") |>
       tibble::rownames_to_column("rn") |>
-      dplyr::rename(hex_code=".") |>
       dplyr::mutate(
-        palette_name = sub('\\.[^\\.]*$', '', rn),
-        color_name = stringr::str_split_i(string=rn,pattern="\\.",-1)
+        palette_name = sub('\\.[^\\.]*$', '', .data$rn),
+        color_name = stringr::str_split_i(string=.data$rn,pattern="\\.",-1)
         ) |> 
-      dplyr::select(-rn) |> 
-      dplyr::relocate(palette_name,color_name) |> 
-      dplyr::group_by(palette_name) |>
+      dplyr::select(-"rn") |> 
+      dplyr::relocate("palette_name","color_name") |> 
+      dplyr::group_by(.data$palette_name) |>
       dplyr::mutate(
         color_order = dplyr::row_number()
         ) |>
