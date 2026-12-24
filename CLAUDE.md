@@ -15,7 +15,7 @@ R package for analysts in the Epidemiology Section, ACT Health and Community Ser
 
 ## Workflow
 
-- Never push to `main`. One logical change per branch and pull request. A session's first pull request uses the session branch. The maintainer squash-merges and GitHub then deletes the branch, so put each later pull request on a new branch from `main`, named `claude/<topic>`, and never re-create a merged branch.
+- Never push to `main`. One logical change per branch and pull request. A session's first pull request uses the session branch. The maintainer merges each pull request with a merge commit and then deletes its branch. Put each later pull request on a new branch from `main`, named `claude/<topic>`, and never re-create a merged branch.
 - The maintainer checks out each branch on a machine inside the network, tests it against EpiServer, and merges only if it passes. Write the pull request description for that step, starting with the commands that check out the branch (`git fetch origin` and `git switch <branch>`):
   1. what changed and why;
   2. what was verified offline, with the commands run and their results;
