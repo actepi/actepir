@@ -15,8 +15,8 @@ R package for analysts in the Epidemiology Section, ACT Health and Community Ser
 
 ## Workflow
 
-- Never push to `main`. One logical change per branch and pull request. A session's first pull request uses the session branch. The maintainer merges each pull request with a merge commit and then deletes its branch. Put each later pull request on a new branch from `main`, named `claude/<topic>`, and never re-create a merged branch.
-- The maintainer checks out each branch on a machine inside the network, tests it against EpiServer, and merges only if it passes. Write the pull request description for that step, starting with the commands that check out the branch (`git fetch origin` and `git switch <branch>`):
+- Never push to `main`. One logical change per branch and pull request. Each session works on its own session branch. The maintainer merges each pull request with a merge commit and then deletes its branch. The next pull request starts on the same branch, restarted from `main`. If a pull request was squashed or rebased instead, its commits are not in `main`'s history and a restarted branch would no longer match the maintainer's local copy, so the next pull request goes on a new branch from `main`, named `claude/<topic>`.
+- The maintainer checks out each branch on a machine inside the network, tests it against EpiServer, and merges only if it passes. Write the pull request description for that step, starting with the commands that check out the branch (`git fetch origin`, `git switch <branch>` and `git pull --ff-only`):
   1. what changed and why;
   2. what was verified offline, with the commands run and their results;
   3. what could not be verified offline, with the exact calls the maintainer should run against EpiServer to confirm it. Give focused test commands rather than the whole suite: the offline tests (`testthat::test_local(filter = "_live", invert = TRUE)`) and the live test files the change touches (`testthat::test_local(filter = "<name>_live")`). Say when a change to shared code, such as `R/epi_app.R`, the labels code or a test helper, calls for the whole suite.

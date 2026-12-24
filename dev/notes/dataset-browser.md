@@ -23,7 +23,7 @@ Pull request 1 was started on the branch `claude/sweet-ritchie-rt6bn7` (commit "
 
 ## Plan agreed with the maintainer (25 Oct 2026, revised twice on 26 Oct 2026)
 
-One pull request at a time on the session branch. The maintainer tests each one against EpiServer and merges it before the next starts; after a merge, restart the branch from `main`. Since 24 Dec 2026, each pull request after a session's first goes on a new branch from `main` instead (see `CLAUDE.md`, Workflow).
+One pull request at a time on the session branch. The maintainer tests each one against EpiServer and merges it before the next starts; after a merge, restart the branch from `main`. Since 24 Dec 2026 the maintainer merges with a merge commit. After a squash or rebase merge, the next pull request goes on a new branch instead (see `CLAUDE.md`, Workflow).
 
 1. **Dataset Browser.** The rebuild and the labels lookup (this file).
 2. **Labels in scripts.** `collect_withlabels()` and `episerver_getlabels()` use the same lookup. Before it, code copied from the browser imported labels from `ref.DataLabels` only. Decided with the maintainer on 26 Oct 2026:
