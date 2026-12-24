@@ -4,9 +4,11 @@
 #'
 #' By default the labels come from the first label table of the table's database that holds rows for it: `ref.DataProperties`, then tables named `DataLabels`, then `DataLabelsNew`, then others whose name holds DataLabels, each in the `ref` schema before others (see [episerver_browse()]). A table therefore keeps its labels while they move from `ref.DataLabels` to `ref.DataProperties`.
 #'
+#' For a lazy table that joins several tables, or that renames columns, each label is given the name that the query gives its column, so that each column takes the labels of the table it comes from. A table and its linked tables count as one dataset, as in the Stata command sqldta: a label filed under any of them applies to the column of its name, that of the first table first.
+#'
 #' Giving any of `lbl_table`, `lbl_schema` and `lbl_db` reads the labels from that one label table instead, in either layout. Almost all non-administrative users will not need to use the lbl_* arguments.
 #'
-#' Rows from `ref.DataProperties` are returned in the layout of `DataLabels`. Only variable labels and value labels are returned; notes, display formats, dataset labels and linked tables are not. Codes and labels are trimmed of spaces, label types are read in any case, and only the first label of a column, or of a column's code, is kept. A message says when no label table holds labels for the table.
+#' Rows from `ref.DataProperties` are returned in the layout of `DataLabels`. Only variable labels and value labels are returned; notes, display formats, dataset labels and linked tables are not. Codes and labels are trimmed of spaces, label types are read in any case, and only the first label of a column, or of a column's code, is kept. A message says when no label table holds labels for a table.
 #'
 #' @param dataset The table whose labels are wanted: a lazy table from EpiServer, such as one from \code{\link{episerver_quickconnect}} or \code{\link{episerver_lazytable}}, or the name of a table in `Analysis.dbo`, as character.  Mandatory.
 #' @param lbl_table The name of one label table to read the labels from, in place of the label table chosen automatically. Argument should be
@@ -24,7 +26,7 @@
 #'   for concurrency bug in RStudio.
 #' @keywords episerver
 #'
-#' @return A tibble of the labels in the layout of `DataLabels`: `Dataset` (the table's name), `VarName` (the column), `LabelType` (`Var` for a variable label, `Opt` for a value label), `DataCode` (the code of a value label) and `LabelName` (the label). Variable labels come first, then value labels in code order.
+#' @return A tibble of the labels in the layout of `DataLabels`: `Dataset` (the table's name), `VarName` (the column, by its name in the lazy table), `LabelType` (`Var` for a variable label, `Opt` for a value label), `DataCode` (the code of a value label) and `LabelName` (the label). Variable labels come first, then value labels in code order, for each table in turn.
 #'
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #'
@@ -61,12 +63,10 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
   # closed when the labels have been read
   if (inherits(dataset, "tbl_sql")) {
 
-    parts <- .lbl_table_path(dataset)
     conn  <- dataset$src$con
 
   } else if (is.character(dataset)) {
 
-    parts <- dataset
     conn  <- episerver_connect(driver = driver, max_attempts = max_attempts, ...)
     on.exit(tryCatch(DBI::dbDisconnect(conn), error = function(e) NULL),
             add = TRUE)
@@ -76,10 +76,14 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
     stop("The supplied arguments do not resolve to a valid labels file. Labels cannot be loaded")
 
   }
+  query <- function(sql) DBI::dbGetQuery(conn, sql)
 
-  target <- .lbl_target(parts, lbl_db, lbl_schema, lbl_table)
-  .lbl_get(function(sql) DBI::dbGetQuery(conn, sql),
-           target$db, target$schema, target$table, target$label)
+  if (is.character(dataset)) {
+    target <- .lbl_target(dataset, lbl_db, lbl_schema, lbl_table)
+    .lbl_get(query, target$db, target$schema, target$table, target$label)
+  } else {
+    .lbl_get_lazy(query, dataset, lbl_db, lbl_schema, lbl_table)
+  }
 
 }
 
@@ -148,5 +152,142 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
   }
 
   list(db = parts[1], schema = parts[2], table = parts[3], label = label)
+
+}
+
+
+# The columns of the tables that a lazy query reads, in the order in which it
+# reads them: the table (Path, as dbplyr writes it, NA for one that is not a
+# table on the server), the column (Column) and its name in the result (Name,
+# NA when the result leaves it out). A column that the query computes stands
+# for the one whose name it takes, if any.
+#' @noRd
+.lbl_columns <- function(q) {
+
+  if (inherits(q, "tbl_lazy")) q <- q$lazy_query
+  if (!is.list(q)) {
+    return(data.frame(Path = character(), Column = character(),
+                      Name = character()))
+  }
+
+  # The columns of query x, whose columns `var` the query names `name`
+  named <- function(x, var, name) {
+    d <- .lbl_columns(x)
+    .lbl_rename(d, "Name", d$Name, var, name)
+  }
+
+  if (inherits(q, "lazy_base_query")) {
+    path <- if (inherits(q$x, "dbplyr_table_path")) as.character(q$x) else NA_character_
+    data.frame(Path = rep(path, length(q$vars)), Column = q$vars, Name = q$vars)
+
+  } else if (inherits(q, "lazy_select_query")) {
+    var <- q$select$name
+    column <- vapply(q$select$expr, is.symbol, logical(1))
+    var[column] <- vapply(q$select$expr[column], as.character, character(1))
+    named(q$x, var, q$select$name)
+
+  } else if (inherits(q, "lazy_multi_join_query")) {
+    tables <- c(list(q$x), q$joins$table)
+    do.call(rbind, lapply(seq_along(tables), function(i) {
+      from <- q$vars$table == i
+      named(tables[[i]], q$vars$var[from], q$vars$name[from])
+    }))
+
+  } else if (inherits(q, "lazy_rf_join_query")) {
+    rbind(named(q$x, q$vars$x, q$vars$name), named(q$y, q$vars$y, q$vars$name))
+
+  } else if (inherits(q, "lazy_semi_join_query")) {
+    named(q$x, q$vars$var, q$vars$name)
+
+  } else if (inherits(q, "lazy_union_query")) {
+    # A column is followed where every part gives it the same column, as
+    # pivot_longer() stacks different columns under one name
+    d <- do.call(rbind, lapply(c(list(q$x), q$unions$table), .lbl_columns))
+    several <- tapply(tolower(d$Column), d$Name, function(x) length(unique(x)) > 1)
+    d$Name[d$Name %in% names(which(several))] <- NA
+    d
+
+  } else {
+    # Any other query, such as intersect(), keeps the names of its first
+    .lbl_columns(q$x)
+  }
+
+}
+
+
+# The rows of data frame d under the names `to` whose `from` is the row's
+# `key`, in its column `column`: a row for each name, or one with NA for none
+#' @noRd
+.lbl_rename <- function(d, column, key, from, to) {
+  names <- unname(split(to, from)[as.character(key)])
+  names[!lengths(names)] <- NA_character_
+  d <- d[rep(seq_len(nrow(d)), lengths(names)), , drop = FALSE]
+  d[[column]] <- as.character(unlist(names))
+  d
+}
+
+
+# The labels of the tables that a lazy table reads, as .lbl_get() returns
+# them, each under the name that the result gives its column, so that each
+# column takes the labels of the table it comes from. A table and those that
+# its Link rows name are one dataset, as in sqldta: a label filed under any
+# of them is for the column of its name in all of them, and the first
+# table's comes first. A label of a column that is not in the result keeps
+# its name, unless a column of another dataset has it. A message names each
+# table that has no labels, unless the query takes no column from it or
+# another table of its dataset labels them.
+#' @noRd
+.lbl_get_lazy <- function(query, dataset, lbl_db = NULL, lbl_schema = NULL,
+                          lbl_table = NULL) {
+
+  columns <- .lbl_columns(dataset)
+
+  # The tables, by the database, schema and name in their paths, without any
+  # brackets, quotes and backquotes. A temporary table has no labels.
+  paths <- unique(columns$Path)
+  parts <- strsplit(gsub('[]["`]', "", paths), ".", fixed = TRUE)
+  paths <- paths[lengths(parts) == 3]
+  parts <- parts[lengths(parts) == 3]
+  if (!length(parts)) {
+    stop("The structure of lazy_query does not match expected format. Labels cannot be applied.")
+  }
+  targets <- lapply(parts, .lbl_target, lbl_db, lbl_schema, lbl_table)
+  reads <- lapply(targets, function(t) {
+    .lbl_read(query, t$db, t$schema, t$table, t$label)
+  })
+
+  # The dataset of each table: the first table that links to it, or itself
+  id <- function(db, schema, table) tolower(paste(db, schema, table, sep = "\r"))
+  ids <- vapply(targets, function(t) id(t$db, t$schema, t$table), character(1))
+  set <- seq_along(targets)
+  for (i in rev(set)) {
+    links <- .lbl_links(reads[[i]]$rows, targets[[i]]$schema)
+    set[ids %in% id(targets[[i]]$db, links$Schema, links$Table)] <- i
+  }
+
+  columns$Set <- set[match(columns$Path, paths)]
+  columns <- columns[!is.na(columns$Name), , drop = FALSE]
+  key <- function(set, column) paste(set, tolower(column), sep = "\r")
+  own <- lapply(seq_along(targets), function(i) {
+    .lbl_tibble(reads[[i]]$rows, targets[[i]]$table)
+  })
+  labels <- do.call(rbind, lapply(seq_along(targets), function(i) {
+    d <- own[[i]]
+    d$Column <- d$VarName
+    d <- .lbl_rename(d, "VarName", key(rep(set[i], nrow(d)), d$VarName),
+                     key(columns$Set, columns$Column), columns$Name)
+    left <- is.na(d$VarName)
+    d$VarName[left] <- d$Column[left]
+    d$Column <- NULL
+    d[!left | !tolower(d$VarName) %in% tolower(columns$Name), , drop = FALSE]
+  }))
+
+  for (i in which(!vapply(own, nrow, integer(1)))) {
+    given <- columns$Name[columns$Path %in% paths[i]]
+    if (length(given) && !any(tolower(given) %in% tolower(labels$VarName))) {
+      message(.lbl_none(reads[[i]], targets[[i]]$schema, targets[[i]]$table))
+    }
+  }
+  labels
 
 }

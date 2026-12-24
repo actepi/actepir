@@ -54,8 +54,8 @@
 #'
 #' @param tables The tables: names of tables in `Analysis.dbo`, or full
 #'   names, as `"database.schema.table"`, as character; or one lazy table
-#'   from EpiServer, such as one from [episerver_quickconnect()]. Leave it
-#'   out to give `db`.
+#'   from EpiServer, such as one from [episerver_quickconnect()], which gives
+#'   its first table when it joins several. Leave it out to give `db`.
 #' @param db A database, as character, in place of `tables`: the dictionaries
 #'   of all its tables and views that have labels are written.
 #' @param schema With `db`, one schema of the database, as character, whose

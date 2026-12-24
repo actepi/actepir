@@ -180,6 +180,11 @@ reads: when \emph{Labels table} names one, the code names it in \code{lbl_schema
 and \code{lbl_table}.
 }
 
+For a table with linked tables, listed on the \emph{Collection} tab, the
+quickconnect and connect forms add \code{linked = TRUE}, which joins them to it
+(see \code{\link[=episerver_quickconnect]{episerver_quickconnect()}}). Their columns can then be added to the
+\code{select()} too.
+
 \strong{Dictionary}
 
 \emph{Download}, under the code button, gives the table's data dictionary as a

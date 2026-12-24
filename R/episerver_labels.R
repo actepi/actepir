@@ -11,7 +11,8 @@
 # .lbl_sql_sources(), that holds rows for it, so that a table keeps its labels
 # while the labels move from DataLabels to DataProperties. Rows are read in
 # the shape of DataProperties and normalised by .lbl_normalise(). The Dataset
-# Browser and episerver_getlabels() (through .lbl_get()) both use it.
+# Browser and episerver_getlabels() (through .lbl_get() and .lbl_get_lazy())
+# both use it.
 
 # Columns each layout must have for its label table to be offered. DataType
 # is required of DataLabels tables, as before DataProperties, but not read.
@@ -348,6 +349,22 @@
   )
 }
 
+# The linked tables of a table in `schema`, from its normalised rows, in the
+# order of .lbl_table(): Key, Schema and Table. A table named without a
+# schema is in the main table's, so one given with and without it is kept
+# once, at the first of its places.
+#' @noRd
+.lbl_links <- function(rows, schema) {
+  links <- .lbl_table(rows)$dataset$links
+  named <- grepl(".", links$Table, fixed = TRUE)
+  links$Schema <- rep(schema, nrow(links))
+  links$Schema[named] <- sub("[.].*", "", links$Table[named])
+  links$Table <- sub("^[^.]*[.]", "", links$Table)
+  again <- duplicated(tolower(paste(links$Key, links$Schema, links$Table,
+                                    sep = "\r")))
+  links[!again, c("Key", "Schema", "Table"), drop = FALSE]
+}
+
 # The dataset notes of a table (`dataset`, with notes and note_themes from
 # .lbl_table(), in order) in groups, each to show under its heading: a group
 # for each theme, and one headed Other for the notes without a theme; or one
@@ -390,8 +407,10 @@
 # query. Returns the label table read (source, a row as from
 # .lbl_sql_sources(), or NULL), its database (db), the normalised rows
 # (rows), and, when no label table holds rows for the table, why (none).
+# `values = FALSE` leaves out the value labels, as a table can have many
+# thousands.
 #' @noRd
-.lbl_read <- function(query, db, schema, table, label = NULL) {
+.lbl_read <- function(query, db, schema, table, label = NULL, values = TRUE) {
   name <- function(...) paste(c(...), collapse = ".")
   none <- function(...) {
     list(source = NULL, db = db, rows = .lbl_normalise(NULL),
@@ -418,7 +437,7 @@
 
   rows <- .lbl_normalise(rbind(
     query(.lbl_sql_rows(lbl_db, source, schema, table)),
-    query(.lbl_sql_rows(lbl_db, source, schema, table, values = TRUE))
+    if (values) query(.lbl_sql_rows(lbl_db, source, schema, table, values = TRUE))
   ))
   list(source = source, db = lbl_db, rows = rows, none = NULL)
 }
@@ -442,32 +461,15 @@
              Layout = layout, stringsAsFactors = FALSE)
 }
 
-# The variable and value labels of table schema.table of database db, as
-# episerver_getlabels() returns them: a tibble in the DataLabels layout,
-# with Dataset (the table), VarName, LabelType (Var or Opt), DataCode (NA
-# for Var) and LabelName, variable labels first and value labels in code
-# order. The arguments are those of .lbl_read(). A message says when there
-# are no labels.
+# The variable and value labels of normalised rows, in the DataLabels layout:
+# a tibble with Dataset (`table`), VarName, LabelType (Var or Opt), DataCode
+# (NA for Var) and LabelName, variable labels first and value labels in code
+# order
 #' @noRd
-.lbl_get <- function(query, db, schema, table, label = NULL) {
-  name <- function(...) paste(c(...), collapse = ".")
-  none <- function(...) {
-    message(...)
-    tibble::tibble(Dataset = character(), VarName = character(),
-                   LabelType = character(), DataCode = character(),
-                   LabelName = character())
-  }
-
-  r <- .lbl_read(query, db, schema, table, label)
-  if (!is.null(r$none)) return(none(r$none))
-  rows <- r$rows
+.lbl_tibble <- function(rows, table) {
   vars <- rows[rows$Type == "VariableLabel", , drop = FALSE]
   vals <- rows[rows$Type == "ValueLabel", , drop = FALSE]
   vals <- vals[.lbl_code_order(vals$Code), , drop = FALSE]
-  if (!nrow(vars) && !nrow(vals)) {
-    return(none(name(r$db, r$source$TABLE_SCHEMA, r$source$TABLE_NAME),
-                " holds no labels for ", name(schema, table), "."))
-  }
   tibble::tibble(
     Dataset   = rep(table, nrow(vars) + nrow(vals)),
     VarName   = c(vars$Column, vals$Column),
@@ -475,4 +477,25 @@
     DataCode  = c(rep(NA_character_, nrow(vars)), vals$Code),
     LabelName = c(vars$Text, vals$Text)
   )
+}
+
+# Why table schema.table has no variable or value labels, from what
+# .lbl_read() returned for it
+#' @noRd
+.lbl_none <- function(read, schema, table) {
+  if (!is.null(read$none)) return(read$none)
+  paste0(paste(read$db, read$source$TABLE_SCHEMA, read$source$TABLE_NAME,
+               sep = "."),
+         " holds no labels for ", schema, ".", table, ".")
+}
+
+# The variable and value labels of table schema.table of database db, as
+# episerver_getlabels() returns them (.lbl_tibble()). The arguments are
+# those of .lbl_read(). A message says when there are no labels.
+#' @noRd
+.lbl_get <- function(query, db, schema, table, label = NULL) {
+  r <- .lbl_read(query, db, schema, table, label)
+  labels <- .lbl_tibble(r$rows, table)
+  if (!nrow(labels)) message(.lbl_none(r, schema, table))
+  labels
 }

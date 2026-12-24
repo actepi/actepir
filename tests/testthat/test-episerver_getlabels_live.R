@@ -144,3 +144,46 @@ test_that("collect_withlabels() applies the labels the lookup finds", {
   }
 
 })
+
+test_that("in a join, each column takes the labels of its own table", {
+
+  skip_if_no_episerver()
+  # Lazy tables connect through ODBC themselves
+  skip_if_no_sqlserver_driver()
+
+  con <- episerver_connect()
+  withr::defer(DBI::dbDisconnect(con))
+  query <- function(sql) DBI::dbGetQuery(con, sql)
+
+  # Two tables that are not linked. The columns that both have take a suffix;
+  # the join itself is not run.
+  tables <- list(APC = episerver_lazytable(con, "APC"),
+                 ED  = episerver_lazytable(con, "ED"))
+  both <- intersect(colnames(tables$APC), colnames(tables$ED))
+  joined <- dplyr::inner_join(tables$APC, tables$ED, by = both[1],
+                              suffix = c(".APC", ".ED"))
+  labels <- suppressMessages(episerver_getlabels(joined))
+  for (t in names(tables)) {
+    own <- suppressMessages(.lbl_get(query, "Analysis", "dbo", t))
+    column <- colnames(tables[[t]])[match(tolower(own$VarName),
+                                          tolower(colnames(tables[[t]])))]
+    keep <- !is.na(column) & !column %in% both[1]
+    own <- own[keep, ]
+    own$VarName <- ifelse(column[keep] %in% both, paste0(column[keep], ".", t),
+                          column[keep])
+    got <- labels[labels$Dataset == t & labels$VarName %in% own$VarName, ]
+    expect_equal(got, own, label = t)
+  }
+
+  # A column that the query gives twice, once under another name
+  sex <- episerver_lazytable(con, "ACTGHSMYX") |>
+    dplyr::distinct(SVYYEAR, RSEX_Y20)
+  data <- sex |>
+    dplyr::left_join(dplyr::rename(sex, other = RSEX_Y20), by = "SVYYEAR") |>
+    collect_withlabels()
+  for (column in c("RSEX_Y20", "other")) {
+    expect_true(all(c("Male", "Female") %in% names(attr(data[[column]], "labels"))),
+                label = column)
+  }
+
+})

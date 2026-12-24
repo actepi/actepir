@@ -24,6 +24,8 @@
 #' @param max_attempts Integer to specify the number of attempts which will be made
 #'   to connect to the server. Defaults to \code{episerver_connect} default.  Workaround 
 #'   for concurrency bug in RStudio.
+#' @param linked If \code{TRUE}, the linked tables of the table are joined to it on the
+#'   server (see Linked tables). Defaults to \code{FALSE}.
 #' 
 #' @return A \code{tbl_dbi} object representing a lazy query to the specified database 
 #'   table. This object can be used with \code{dplyr} verbs for data manipulation.
@@ -37,6 +39,24 @@
 #' the \code{db} and \code{schema} parameters. The function performs basic validation 
 #' on the required \code{table} parameter and will throw an error if it's missing, 
 #' empty, or \code{NULL}.
+#' 
+#' @section Linked tables:
+#' A dataset can be split across several tables that share a key column. The label
+#' table of the main table then holds a \code{Link} row for each of the others, as the
+#' Stata command sqldta reads them. With \code{linked = TRUE} they are joined to the main
+#' table as sqldta joins them:
+#' \itemize{
+#'   \item each with a left join on its key, in the order of the numbers of the
+#'     \code{Link} rows, then by name for those without a number
+#'   \item a column that is in more than one of the tables comes from the first that has
+#'     it, and a message lists those left out
+#'   \item a linked table or key that is not found, or a key that repeats in a linked
+#'     table, stops the function, as only 1:1 links can be joined
+#' }
+#' \code{dplyr} verbs can then use the columns of all the tables, and
+#' \code{\link{collect_withlabels}} labels them. The links are read each time, so a script
+#' still loads every column after the dataset has been split differently. A message says
+#' when the table has no linked tables.
 #' 
 #' @note
 #' \itemize{
@@ -77,6 +97,10 @@
 #'   db = "AnalysisArchive"
 #'   )
 #' 
+#' # Join the linked tables of a dataset split across several
+#' survey <- episerver_quickconnect("Survey", linked = TRUE) |>
+#'   collect_withlabels()
+#' 
 #' # Specify custom driver (if needed)
 #' special_tbl <- episerver_quickconnect(
 #'   table = "ED",
@@ -92,7 +116,7 @@
 #' 
 #' @author Warren Holroyd
 #'
-episerver_quickconnect <- function(table, schema="dbo", db="Analysis", driver = NULL, max_attempts = NULL, ...) {
+episerver_quickconnect <- function(table, schema="dbo", db="Analysis", driver = NULL, max_attempts = NULL, linked = FALSE, ...) {
   
   # check required arguments present
   if (is_invalid(table) | table == "") {
@@ -103,7 +127,7 @@ episerver_quickconnect <- function(table, schema="dbo", db="Analysis", driver = 
   conn_obj <- episerver_connect(driver=driver, max_attempts=max_attempts, ...)
   
   # create lazy table
-  lazy_tbl <- dplyr::tbl(conn_obj, dbplyr::in_catalog(db,schema,table))
+  lazy_tbl <- episerver_lazytable(conn_obj, table, schema, db, linked)
   
   return(lazy_tbl)
 }

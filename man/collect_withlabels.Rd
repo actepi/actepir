@@ -58,13 +58,18 @@ then \code{"Yes"}. EpiServer presents a self-signed certificate, so this must be
 This function is a wraparound function which combines the \code{episerver_getlabels} and \code{dplyr::collect} functions and feeds them to the \code{applydatalabels} function.  It will allow the user to collect the result of a lazy query with associated labels when the query is placed against an EpiServer location.  The function will always search EpiServer and cannot be used for other servers of file locations.
 }
 \details{
-The labels are those of the table the lazy query reads, from the first label table of its database that holds rows for it, as in the Dataset Browser (see \code{\link[=episerver_getlabels]{episerver_getlabels()}}). Variable labels and value labels are applied; notes and the labels of linked tables are not. Almost all non-administrative users will not need to use the lbl_* arguments.
+The labels of a table come from the first label table of its database that holds rows for it, as in the Dataset Browser (see \code{\link[=episerver_getlabels]{episerver_getlabels()}}). When the query joins several tables, each column takes the labels of the table it comes from, so the columns of linked tables, joined with \code{linked = TRUE} in \code{\link[=episerver_quickconnect]{episerver_quickconnect()}}, are labelled too. Variable labels and value labels are applied; notes are not. Almost all non-administrative users will not need to use the lbl_* arguments.
 }
 \examples{
 \dontrun{
 # One-step process: apply labels as part of collect()
 # statement when a dbplyr lazy object is passed to it
 dat = episerver_quickconnect("APC") |>
+  collect_withlabels()
+
+# A dataset split across several tables, with the labels
+# of them all
+dat = episerver_quickconnect("Survey", linked = TRUE) |>
   collect_withlabels()
 
 # One-step process: apply labels as part of collect()

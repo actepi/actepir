@@ -22,12 +22,14 @@
 # ref.DataProperties does not exist and those tables fall back to
 # ref.DataLabels. HospitalAPC has no label table. Every label is invented.
 #
-# `fail` holds regular expressions (Perl): a query that matches one fails.
+# `rows` are more rows of ref.DataProperties. `fail` holds regular
+# expressions (Perl): a query that matches one fails.
 # Returns query(sql), calls() (the SQL sent) and handles(sql), which says
 # whether a query is the browser's. It uses nothing from actepir, as the
 # harness sources it before the package loads.
 
-fake_browse_episerver <- function(properties = TRUE, fail = character()) {
+fake_browse_episerver <- function(properties = TRUE, fail = character(),
+                                  rows = NULL) {
 
   p <- function(schema, table, column, type, code, text, theme = NA,
                 order = NA) {
@@ -74,7 +76,8 @@ fake_browse_episerver <- function(properties = TRUE, fail = character()) {
       p("dbo", "ACTGHSMYX", "RSEX_Y20", "ValueLabel", c("1", "2"),
         c("Male", "Female")),
       p("stage", "APC", NA, "DatasetLabel", NA, "Admitted patient care, staged"),
-      p("stage", "APC", "Sex", "VariableLabel", NA, "Sex as staged")
+      p("stage", "APC", "Sex", "VariableLabel", NA, "Sex as staged"),
+      rows
     ),
     "ref.DataLabels" = rbind(
       l("APC", NA, "DtaLabel", NA, "Old APC label"),

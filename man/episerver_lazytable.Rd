@@ -4,7 +4,13 @@
 \alias{episerver_lazytable}
 \title{Alias an EpiServer table as a \code{dbplyr} lazy table}
 \usage{
-episerver_lazytable(con, table, schema = "dbo", db = "Analysis")
+episerver_lazytable(
+  con,
+  table,
+  schema = "dbo",
+  db = "Analysis",
+  linked = FALSE
+)
 }
 \arguments{
 \item{con}{The connection object which has defined the server connection.}
@@ -14,6 +20,8 @@ episerver_lazytable(con, table, schema = "dbo", db = "Analysis")
 \item{schema}{The name of the schema to be aliased. Argument should be supplied as character. If not supplied, will default to \code{dbo}.}
 
 \item{db}{The name of the database to be aliased. Argument should be supplied as character. If not supplied, will default to \code{Analysis}.}
+
+\item{linked}{If \code{TRUE}, the linked tables of the table are joined to it, as \code{\link[=episerver_quickconnect]{episerver_quickconnect()}} describes. Defaults to \code{FALSE}.}
 }
 \description{
 This function allows the user to alias a specific table (with a \code{dbplyr} lazy query).  Note that this function is hard-coded to reference the EpiServer and cannot be used to contact a different server.  It will default to the \code{Analysis.dbo} namespace unless \code{schema} and \code{db} arguments are also supplied.

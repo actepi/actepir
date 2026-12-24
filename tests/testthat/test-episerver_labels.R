@@ -315,6 +315,22 @@ test_that("linked tables are in the order sqldta joins them", {
 
 })
 
+test_that("the loader takes a linked table without a schema from the main table's", {
+
+  links <- function(code, text) {
+    d <- .lbl_links(.lbl_normalise(rows("id", "Link", code, text)), "stage")
+    rownames(d) <- NULL
+    d
+  }
+  # In the same order. A table given with and without its schema is joined
+  # once, at the first of its places; one in another schema is another table.
+  expect_equal(links(c("3", "2", "1", NA), c("stage.T_2", "dbo.T_2", "T_2", "T_3")),
+               data.frame(Key = "id", Schema = c("stage", "dbo", "stage"),
+                          Table = c("T_2", "T_2", "T_3")))
+  expect_equal(nrow(.lbl_links(.lbl_normalise(NULL), "dbo")), 0)
+
+})
+
 # ── Labels for scripts ──────────────────────────────────────────────────────
 
 test_that("a label table's layout is known from its columns, in any case", {

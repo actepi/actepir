@@ -10,6 +10,7 @@ episerver_quickconnect(
   db = "Analysis",
   driver = NULL,
   max_attempts = NULL,
+  linked = FALSE,
   ...
 )
 }
@@ -31,6 +32,9 @@ to identify which drivers you have access to.}
 \item{max_attempts}{Integer to specify the number of attempts which will be made
 to connect to the server. Defaults to \code{episerver_connect} default.  Workaround
 for concurrency bug in RStudio.}
+
+\item{linked}{If \code{TRUE}, the linked tables of the table are joined to it on the
+server (see Linked tables). Defaults to \code{FALSE}.}
 
 \item{...}{
   Arguments passed on to \code{\link{episerver_connect}}
@@ -83,6 +87,26 @@ empty, or \code{NULL}.
 \item Use \code{dplyr::collect()} to execute the query and retrieve data into memory
 }
 }
+\section{Linked tables}{
+
+A dataset can be split across several tables that share a key column. The label
+table of the main table then holds a \code{Link} row for each of the others, as the
+Stata command sqldta reads them. With \code{linked = TRUE} they are joined to the main
+table as sqldta joins them:
+\itemize{
+\item each with a left join on its key, in the order of the numbers of the
+\code{Link} rows, then by name for those without a number
+\item a column that is in more than one of the tables comes from the first that has
+it, and a message lists those left out
+\item a linked table or key that is not found, or a key that repeats in a linked
+table, stops the function, as only 1:1 links can be joined
+}
+\code{dplyr} verbs can then use the columns of all the tables, and
+\code{\link{collect_withlabels}} labels them. The links are read each time, so a script
+still loads every column after the dataset has been split differently. A message says
+when the table has no linked tables.
+}
+
 \examples{
 \dontrun{
 # Basic usage: Connect to APC table in default Analysis.dbo namespace
@@ -101,6 +125,10 @@ archive_tbl <- episerver_quickconnect(
   table = "TestTable", 
   db = "AnalysisArchive"
   )
+
+# Join the linked tables of a dataset split across several
+survey <- episerver_quickconnect("Survey", linked = TRUE) |>
+  collect_withlabels()
 
 # Specify custom driver (if needed)
 special_tbl <- episerver_quickconnect(
