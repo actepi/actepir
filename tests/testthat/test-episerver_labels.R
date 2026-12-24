@@ -296,6 +296,25 @@ test_that("a description is in the order of its codes, and notes in that of thei
 
 })
 
+test_that("linked tables are in the order sqldta joins them", {
+
+  links <- function(code, text, column = "id") {
+    .lbl_table(.lbl_normalise(rows(column, "Link", code, text)))$dataset$links
+  }
+  # By their numbers, 2 before 10; then those without a number, or with a
+  # code that is not one, by name in any case
+  expect_equal(links(c(NA, "10", "b", " 2 ", "", "1"),
+                     c("delta", "Alpha", "Echo", "Beta", "Charlie", "Zulu")),
+               data.frame(Key = "id", Table = c("Zulu", "Beta", "Alpha",
+                                                "Charlie", "delta", "Echo")))
+  # A table given twice for one key is kept once, at its lowest number
+  expect_equal(links(c("3", "2", NA, "1"), c("T_2", "T_3", "T_3", "t_2"))$Table,
+               c("t_2", "T_3"))
+  expect_equal(links(c("2", "1"), "T_2", column = c("id", "episode")),
+               data.frame(Key = c("episode", "id"), Table = "T_2"))
+
+})
+
 # ── Labels for scripts ──────────────────────────────────────────────────────
 
 test_that("a label table's layout is known from its columns, in any case", {

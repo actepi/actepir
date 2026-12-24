@@ -223,7 +223,8 @@
 # Code, Text, Theme ("" without one) and ThemeOrder (NA without one),
 # trimmed, with rows of other types and rows without text dropped. Value
 # labels keep the first row for each column and code, and variable and
-# dataset labels the first for each column.
+# dataset labels the first for each column. A link given under two numbers
+# keeps both, so that .lbl_table() can place it at the lower.
 #' @noRd
 .lbl_normalise <- function(rows) {
   empty <- data.frame(Column = character(), Key = character(),
@@ -251,7 +252,7 @@
   out <- out[!is.na(out$Type) & nzchar(out$Text), , drop = FALSE]
   single <- out$Type %in% c("VariableLabel", "DatasetLabel")
   key <- paste(out$Type, out$Key,
-               ifelse(out$Type == "ValueLabel", out$Code, ""),
+               ifelse(out$Type %in% c("ValueLabel", "Link"), out$Code, ""),
                ifelse(single | out$Type == "ValueLabel", "", out$Text),
                sep = "\r")
   out <- out[!duplicated(key), c("Column", "Key", "Type", "Code", "Text",
@@ -293,7 +294,9 @@
 # (numerically when every code of the set is a number), then the others in
 # the order of the rows, as sqldta applies them. Dataset notes are first put
 # in the order of their themes: by each theme's least ThemeOrder, then its
-# name, with notes without a theme last.
+# name, with notes without a theme last. Linked tables are in the order in
+# which sqldta joins them: those whose code is a number by that number, then
+# the others by name, a table given twice only at the first of its places.
 #' @noRd
 .lbl_table <- function(rows, values = NULL) {
   by_type <- function(df, type) df[df$Type == type, , drop = FALSE]
@@ -324,6 +327,10 @@
   vals   <- by_type(if (is.null(values)) rows else values, "ValueLabel")
   vals   <- vals[.lbl_code_order(vals$Code), , drop = FALSE]
   links  <- by_type(rows, "Link")
+  links  <- links[order(suppressWarnings(as.numeric(links$Code)),
+                        tolower(links$Text), method = "radix"), , drop = FALSE]
+  again  <- duplicated(paste(links$Key, tolower(links$Text), sep = "\r"))
+  links  <- links[!again, , drop = FALSE]
   dataset_notes <- in_themes(by_type(rows, "DatasetNote"))
 
   list(

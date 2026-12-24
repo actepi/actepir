@@ -192,6 +192,14 @@ Plan pull request 12 (`dev/notes/dataset-browser.md`) leaves out of the Var Find
 | `episerver_browser.js`, Profiler | Column is empty, with the placeholder None, as By is. Typing "diag" in it, with nothing to delete first, leaves the 40 Diagnosis columns in the list. The profiles that follow are unchanged. |
 | `dryrun_live.R` | 28 tests, 599 expectations, 0 failed, 4 skipped (those that need an ODBC driver). With `--without-dataproperties`, 28 tests, 593 expectations, 0 failed, 4 skipped. |
 
+Plan pull request 13 (`dev/notes/dataset-browser.md`) lists linked tables in the order in which sqldta joins them. `fake_browse_episerver()` gives dbo.APC three linked tables, stored as APC_Extra (no number), APC_Procedures (10) and APC_Diagnoses (2), and answers the new live test's query of every Link row. The browser's other results were unchanged.
+
+| Run | Results |
+|---|---|
+| `episerver_browser.js`, Collection | APC's Linked tables are "APC_Diagnoses (on PatientID)", "APC_Procedures (on PatientID)" and "APC_Extra (on PatientID)". The Dataset information tab of the HTML dictionary lists them in the same order. |
+| The PDF of APC, compiled with pip's `typst` 0.13.7 | Linked tables in the same order. |
+| `dryrun_live.R` | 29 tests, 600 expectations, 0 failed, 4 skipped (those that need an ODBC driver). With `--without-dataproperties`, 29 tests, 594 expectations, 0 failed, 5 skipped, as the new test needs `ref.DataProperties`. |
+
 ## How it works
 
 - **Swapping in the fakes.** The apps reach EpiServer only through `.epi_connection()`, and the ABS service only through `.dsr_fetch_json()`.

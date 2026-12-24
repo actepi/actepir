@@ -50,7 +50,8 @@ test_that("a dictionary holds the table's columns and labels, as the browser sho
   expect_equal(d$source, "ref.DataProperties")
   expect_equal(d$label, "Admitted patient care")
   expect_equal(d$notes, c("Coded first.", "Coded second.", "Not coded."))
-  expect_equal(d$links$Table, "APC_Extra")
+  expect_equal(d$links$Table, c("APC_Diagnoses", "APC_Procedures",
+                                "APC_Extra"))
 
   # The columns in the table's order, with the browser's types and labels
   cols <- d$columns
@@ -223,7 +224,10 @@ test_that("the HTML file has a Columns tab, shown first, and a Dataset informati
     "<li>Second paragraph.</li>\\s*</ul>\\s*<h3>Dataset notes</h3>\\s*",
     "<h4>General</h4>\\s*<ul>\\s*<li>Coded first.</li>\\s*<li>Coded second.</li>",
     "\\s*</ul>\\s*<h4>Data quality</h4>\\s*<ul>\\s*<li>Not coded.</li>\\s*</ul>",
-    "\\s*<h3>Linked tables</h3>\\s*<ul>\\s*<li>APC_Extra \\(on PatientID\\)</li>"),
+    "\\s*<h3>Linked tables</h3>\\s*<ul>",
+    "\\s*<li>APC_Diagnoses \\(on PatientID\\)</li>",
+    "\\s*<li>APC_Procedures \\(on PatientID\\)</li>",
+    "\\s*<li>APC_Extra \\(on PatientID\\)</li>"),
     perl = TRUE)
   # The script shows the tabs; the search and buttons stick above the
   # table's headings; in print both sections show, without the tabs

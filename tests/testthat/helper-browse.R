@@ -10,8 +10,9 @@
 # Analysis has three label tables, in the order the browser looks in them:
 # - ref.DataProperties: rows for dbo.APC, dbo.Births, dbo.ACTGHSMYX and
 #   stage.APC, with the theme columns; dbo.APC has a description of two
-#   paragraphs and notes under two themes; dbo.Births has the labels of
-#   BabySex, a column it no longer has;
+#   paragraphs, notes under two themes and three linked tables, two of them
+#   numbered; dbo.Births has the labels of BabySex, a column it no longer
+#   has;
 # - ref.DataLabels: rows for APC, Births, ED, ACTGHSMYX and the view vw_ED;
 # - dbo.DataLabels: rows for Deaths.
 # So dbo.APC takes its labels from ref.DataProperties, ED and vw_ED from
@@ -62,6 +63,8 @@ fake_browse_episerver <- function(properties = TRUE, fail = character()) {
       p("dbo", "APC", "AgeYrs", "VariableNote", "2", "Second note."),
       p("dbo", "APC", "AgeYrs", "VariableFormat", NA, "%9.0f"),
       p("dbo", "APC", "PatientID", "Link", NA, "APC_Extra"),
+      p("dbo", "APC", "PatientID", "Link", "10", "APC_Procedures"),
+      p("dbo", "APC", "PatientID", "Link", "2", "APC_Diagnoses"),
       p("dbo", "Births", "Weight", "VariableLabel", NA, "Birth weight in grams"),
       p("dbo", "Births", "BabySex", "VariableLabel", NA,
         "Sex of the baby, a column since dropped"),
@@ -408,6 +411,15 @@ fake_browse_episerver <- function(properties = TRUE, fail = character()) {
                like(sql, d$PropertyText), , drop = FALSE]
       rownames(d) <- NULL
       return(d)
+    }
+
+    # Every table's Link rows, which a live test asks for in sqldta's order
+    if (grepl("PropertyType = N'Link'", sql, fixed = TRUE)) {
+      d <- store[[from(sql)]]
+      d <- d[tolower(d$PropertyType) == "link", , drop = FALSE]
+      n <- suppressWarnings(as.numeric(d$PropertyCode))
+      return(d[order(is.na(n), n, tolower(d$PropertyText)),
+               c("TableSchema", "TableName", "ColumnName", "PropertyText")])
     }
 
     # Labels: which label table to read, the dataset labels of a schema and

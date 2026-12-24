@@ -127,7 +127,9 @@ The \emph{Collection} tab is headed by the table's dataset label, or its full
 name when it has none. Below it are the dataset description, a point for
 each paragraph, the dataset notes, under the headings of their themes
 where they have them, and any linked tables. Paragraphs and notes are in
-the order of their codes, and themes in their own order.
+the order of their codes, and themes in their own order. Linked tables are
+in the order in which sqldta joins them: by their numbers (\code{PropertyCode}),
+then those without a number by name.
 
 \strong{Tables and Var Finder}
 
