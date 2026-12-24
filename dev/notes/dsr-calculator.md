@@ -194,6 +194,14 @@ The pull request descriptions give the detail of each change and what to check a
 - **Wording of mixed searches.** The info bar joins the two lists with "and" or "or", for example "principal diagnosis I21 or J46 or any procedure [1826]". With several codes on each side it can read ambiguously.
 - **Download with nothing to save.** The Download menu's choices stay available before Calculate, at state level and, for the map, when the boundaries cannot be downloaded. A choice then fails in the browser's downloads. Disabling them would need the server to tell the page when each plot exists.
 - **Boundary cache in tests.** `testthat::test_local()` writes `asgs2021_sa3_ACT_v1.rds` to the user's cache folder (`R_USER_CACHE_DIR`), on `main` too. No test file does so when run alone, and the test responsible was not found.
+- **Boundaries from EpiServer (the maintainer's idea, 24 Dec 2026).** Read the SA3 and SA2 boundaries from a table on EpiServer instead of the ABS service.
+  - Now each of the four layers (SA3 and SA2, for the ACT and for the ACT and surrounds) is downloaded once per user on each computer and cached with no expiry (see Maps). The ABS service is needed on first use, after the cache is cleared, and on every map when the cache folder cannot be written.
+  - The calculator would then need only EpiServer, which it needs for the data, and no internet access. The boundary edition (ASGS 2021, later 2026) would be set by what is loaded on EpiServer rather than by ABS service addresses, which change between editions. The map's tests could use the fake EpiServer, and `fake_abs.R` and `skip_if_no_abs()` could go.
+  - Storage, either:
+    - a plain table of vertices, with the cache's columns (`Area`, `Name`, `x`, `y`, `group`, `subgroup`) plus the level, scope and edition. One query reads it, and it needs no spatial types or new packages. The current download code, run inside the network, could fill it once.
+    - a SQL Server `geography` column, one row per area. GIS tools such as QGIS can use it and SQL Server can simplify the shapes, but actepir would need its own code or a package to read them.
+  - Shipping the boundaries in the package would also work offline, but CLAUDE.md rules out data in the repository.
+  - Meanwhile `skip_if_no_abs()` probes only the SA3 layer. On 24 Dec 2026 the SA2 layer returned 503 while SA3 answered, so the live test "ABS boundaries cover the ACT and the ACT and surrounds" in `test-dsr_map.R` failed instead of skipping. The maintainer chose to leave it.
 - **R CMD check note,** also on `main`: the examples write two files to the sass cache.
 
 ## How to check a change
