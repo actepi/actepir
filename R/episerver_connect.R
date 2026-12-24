@@ -123,14 +123,6 @@ episerver_connect <- function(driver = NULL, max_attempts = 10,
                                    Sys.getenv("ACTEPIR_TRUST_CERTIFICATE", unset = "Yes"))
   }
   
-  # Close any existing connections with the same signature first
-  tryCatch({
-    existing_cons <- DBI::dbListConnections(odbc::odbc())
-    if(length(existing_cons) > 0) {
-      lapply(existing_cons, DBI::dbDisconnect)
-    }
-  }, error = function(e) invisible(NULL))
-  
   # Define params
   srv = episerver_serverdetails("server")
   prt = episerver_serverdetails("port")
