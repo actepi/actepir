@@ -81,6 +81,12 @@ test_that("episerver_getlabels() reads a lazy table's labels through its connect
   expect_equal(labels, .lbl_get(fake$query, "Analysis", "dbo", "APC"))
   # Every label of the table, whichever columns the query keeps
   expect_equal(episerver_getlabels(dplyr::select(tb, "AgeYrs")), labels)
+  # As the label table writes the names, in whatever case the table has them
+  expect_equal(episerver_getlabels(fake_lazy("APC", columns = c("SEX", "ageYrs"))),
+               labels)
+  # Once, when the query stacks rows of the table
+  expect_equal(episerver_getlabels(dplyr::union_all(tb, dplyr::filter(tb, Sex == 1))),
+               labels)
 
   # One label table named, with the default schema ref
   expect_equal(episerver_getlabels(tb, lbl_table = "DataLabels")$LabelName,
@@ -209,12 +215,15 @@ test_that("in a join, each column takes the labels of its own table", {
   local_mocked_bindings(dbGetQuery = function(conn, statement, ...) {
     fake$query(statement)
   }, .package = "DBI")
-  # The variable label of each column of the result that has one
+  # The variable label of each column of the result that has one, by the
+  # column's name, which a label matches in any case
   variables <- function(tb) {
     labels <- suppressMessages(episerver_getlabels(tb))
-    labels <- labels[labels$LabelType == "Var" & labels$VarName %in% colnames(tb), ]
-    expect_equal(anyDuplicated(tolower(labels$VarName)), 0)
-    stats::setNames(labels$LabelName, labels$VarName)
+    labels <- labels[labels$LabelType == "Var", ]
+    column <- match(tolower(labels$VarName), tolower(colnames(tb)))
+    expect_equal(anyDuplicated(column, incomparables = NA), 0)
+    labels <- stats::setNames(labels$LabelName, colnames(tb)[column])
+    labels[!is.na(column)]
   }
 
   # Columns of both tables, with Sex, Mode and Ward in one, the other or both
@@ -225,7 +234,7 @@ test_that("in a join, each column takes the labels of its own table", {
     Triage = "Triage category", Mode = "Mode of arrival"
   ))
   labels <- suppressMessages(episerver_getlabels(tb))
-  expect_equal(labels$LabelName[labels$VarName == "sex" & labels$LabelType == "Opt"],
+  expect_equal(labels$LabelName[labels$VarName == "Sex" & labels$LabelType == "Opt"],
                c("Female", "Male"))
   expect_equal(unique(labels$Dataset[labels$VarName == "Triage"]), "ED")
 
@@ -243,6 +252,21 @@ test_that("in a join, each column takes the labels of its own table", {
     c(Sex.x = "Sex of the patient", Sex.y = "Sex in ED",
       urgency = "Triage category", Mode = "Mode of arrival")
   )
+
+  # APC's Sex and ED's sex match the same labels, so the first of them alone
+  # takes labels, and only its own table's
+  from <- function(tb) {
+    labels <- suppressMessages(episerver_getlabels(tb))
+    unique(labels$Dataset[tolower(labels$VarName) == "sex"])
+  }
+  tb <- dplyr::inner_join(apc(), ed(), by = "PatientID")
+  expect_true(all(c("Sex", "sex") %in% colnames(tb)))
+  expect_equal(from(tb), "APC")
+  expect_equal(from(dplyr::relocate(tb, sex)), "ED")
+  # The first does not take the other's when it has none
+  expect_equal(from(dplyr::inner_join(
+    fake_lazy("Plain", columns = c("PatientID", "SEX")), ed(), by = "PatientID"
+  )), character())
 
 })
 

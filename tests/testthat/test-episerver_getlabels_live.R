@@ -160,17 +160,23 @@ test_that("in a join, each column takes the labels of its own table", {
   tables <- list(APC = episerver_lazytable(con, "APC"),
                  ED  = episerver_lazytable(con, "ED"))
   both <- intersect(colnames(tables$APC), colnames(tables$ED))
+  # ED's columns whose names APC has in another case take no labels, as the
+  # names match the same labels
+  apc_names <- setdiff(tolower(colnames(tables$APC)), tolower(both))
   joined <- dplyr::inner_join(tables$APC, tables$ED, by = both[1],
                               suffix = c(".APC", ".ED"))
   labels <- suppressMessages(episerver_getlabels(joined))
+  expect_false(any(labels$Dataset == "ED" & tolower(labels$VarName) %in% apc_names))
   for (t in names(tables)) {
     own <- suppressMessages(.lbl_get(query, "Analysis", "dbo", t))
     column <- colnames(tables[[t]])[match(tolower(own$VarName),
                                           tolower(colnames(tables[[t]])))]
-    keep <- !is.na(column) & !column %in% both[1]
+    keep <- !is.na(column) & !column %in% both[1] &
+      !(t == "ED" & tolower(column) %in% apc_names)
     own <- own[keep, ]
+    # A label keeps its table's spelling of a column that takes no suffix
     own$VarName <- ifelse(column[keep] %in% both, paste0(column[keep], ".", t),
-                          column[keep])
+                          own$VarName)
     got <- labels[labels$Dataset == t & labels$VarName %in% own$VarName, ]
     expect_equal(got, own, label = t)
   }

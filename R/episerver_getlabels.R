@@ -4,7 +4,7 @@
 #'
 #' By default the labels come from the first label table of the table's database that holds rows for it: `ref.DataProperties`, then tables named `DataLabels`, then `DataLabelsNew`, then others whose name holds DataLabels, each in the `ref` schema before others (see [episerver_browse()]). A table therefore keeps its labels while they move from `ref.DataLabels` to `ref.DataProperties`.
 #'
-#' For a lazy table that joins several tables, or that renames columns, each label is given the name that the query gives its column, so that each column takes the labels of the table it comes from. A table and its linked tables count as one dataset, as in the Stata command sqldta: a label filed under any of them applies to the column of its name, that of the first table first.
+#' For a lazy table that joins several tables, or that renames columns, each label is given the name that the query gives its column, so that each column takes the labels of the table it comes from. A table and its linked tables count as one dataset, as in the Stata command sqldta: a label filed under any of them applies to the column of its name, that of the first table first. Names match in any case, so when the names of two columns of the query differ only in case, the first alone takes labels.
 #'
 #' Giving any of `lbl_table`, `lbl_schema` and `lbl_db` reads the labels from that one label table instead, in either layout. Almost all non-administrative users will not need to use the lbl_* arguments.
 #'
@@ -26,7 +26,7 @@
 #'   for concurrency bug in RStudio.
 #' @keywords episerver
 #'
-#' @return A tibble of the labels in the layout of `DataLabels`: `Dataset` (the table's name), `VarName` (the column, by its name in the lazy table), `LabelType` (`Var` for a variable label, `Opt` for a value label), `DataCode` (the code of a value label) and `LabelName` (the label). Variable labels come first, then value labels in code order, for each table in turn.
+#' @return A tibble of the labels in the layout of `DataLabels`: `Dataset` (the table's name), `VarName` (the column, as the label table writes it, or the new name when a lazy table renames it), `LabelType` (`Var` for a variable label, `Opt` for a value label), `DataCode` (the code of a value label) and `LabelName` (the label). Variable labels come first, then value labels in code order, for each table in turn.
 #'
 #' @inheritDotParams episerver_connect encrypt trust_certificate
 #'
@@ -229,13 +229,14 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
 
 # The labels of the tables that a lazy table reads, as .lbl_get() returns
 # them, each under the name that the result gives its column, so that each
-# column takes the labels of the table it comes from. A table and those that
-# its Link rows name are one dataset, as in sqldta: a label filed under any
-# of them is for the column of its name in all of them, and the first
-# table's comes first. A label of a column that is not in the result keeps
-# its name, unless a column of another dataset has it. A message names each
-# table that has no labels, unless the query takes no column from it or
-# another table of its dataset labels them.
+# column takes the labels of the table it comes from. A name that differs only
+# in case stays as the label table writes it. A table and those that its Link
+# rows name are one dataset, as in sqldta: a label filed under any of them is
+# for the column of its name in all of them, and the first table's comes
+# first. A label of a column that is not in the result keeps its name, unless
+# a column of another dataset has it. A message names each table that has no
+# labels, unless the query takes no column from it or another table of its
+# dataset labels them.
 #' @noRd
 .lbl_get_lazy <- function(query, dataset, lbl_db = NULL, lbl_schema = NULL,
                           lbl_table = NULL) {
@@ -266,8 +267,15 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
   }
 
   columns$Set <- set[match(columns$Path, paths)]
-  columns <- columns[!is.na(columns$Name), , drop = FALSE]
+  # The columns in the result. Labels match names in any case, so of names that
+  # differ only in case the first alone takes labels.
+  names <- colnames(dataset)
+  names <- names[!duplicated(tolower(names))]
+  columns <- columns[columns$Name %in% names, , drop = FALSE]
   key <- function(set, column) paste(set, tolower(column), sep = "\r")
+  # Each column's name once, as union_all() can read a table more than once
+  from <- key(columns$Set, columns$Column)
+  once <- !duplicated(tolower(paste(from, columns$Name, sep = "\r")))
   own <- lapply(seq_along(targets), function(i) {
     .lbl_tibble(reads[[i]]$rows, targets[[i]]$table)
   })
@@ -275,9 +283,10 @@ episerver_getlabels <- function(dataset, lbl_table = NULL, lbl_schema = NULL, lb
     d <- own[[i]]
     d$Column <- d$VarName
     d <- .lbl_rename(d, "VarName", key(rep(set[i], nrow(d)), d$VarName),
-                     key(columns$Set, columns$Column), columns$Name)
+                     from[once], columns$Name[once])
     left <- is.na(d$VarName)
-    d$VarName[left] <- d$Column[left]
+    kept <- left | tolower(d$VarName) == tolower(d$Column)
+    d$VarName[kept] <- d$Column[kept]
     d$Column <- NULL
     d[!left | !tolower(d$VarName) %in% tolower(columns$Name), , drop = FALSE]
   }))

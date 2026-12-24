@@ -207,7 +207,7 @@ Plan pull request 14 (`dev/notes/dataset-browser.md`) adds `linked = TRUE` to th
 | `episerver_browser.js`, Copy Code | The code copied for APC opens it with `actepir::episerver_quickconnect("APC", linked = TRUE)`. With `ref.DataLabels` chosen in Labels table, which holds no Link rows, the code is as before. |
 | `dryrun_live.R` | 32 tests, 603 expectations, 0 failed, 7 skipped (those that need an ODBC driver, the three new ones among them). With `--without-dataproperties`, 32 tests, 597 expectations, 0 failed, 8 skipped. |
 
-The seven live tests of lazy tables that the dry run skips need another stand-in, as dbplyr writes their SQL. The new ones were run once, with those of `test-episerver_getlabels_live.R`, on a connection of a class named `Microsoft SQL Server`, for which dbplyr writes T-SQL, whose queries the Python package `sqlglot` translated for DuckDB, on invented tables. That stand-in is not in the repository.
+The seven live tests of lazy tables that the dry run skips need another stand-in, as dbplyr writes their SQL. The new ones were run once, with those of `test-episerver_getlabels_live.R`, on a connection of a class named `Microsoft SQL Server`, for which dbplyr writes T-SQL, whose queries the Python package `sqlglot` translated for DuckDB, on invented tables. Random joins and random split datasets, with names in random case and cells that held the name of their table and column, were also run on it, and each column's labels compared with those filed for the table and column in its cells. This found the labels that two names differing only in case shared, which no other test had. That stand-in is not in the repository.
 
 ## How it works
 
