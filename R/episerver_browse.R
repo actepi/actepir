@@ -91,7 +91,9 @@
 #' name when it has none. Below it are the dataset description, a point for
 #' each paragraph, the dataset notes, under the headings of their themes
 #' where they have them, and any linked tables. Paragraphs and notes are in
-#' the order of their codes, and themes in their own order.
+#' the order of their codes, and themes in their own order. Linked tables are
+#' in the order in which sqldta joins them: by their numbers (`PropertyCode`),
+#' then those without a number by name.
 #'
 #' **Tables and Var Finder**
 #'
@@ -1702,7 +1704,8 @@ episerver_browse_stop <- function() {
       "point for each paragraph, and the dataset notes, grouped under their ",
       "themes, such as General or Data quality, when they have them. ",
       "Paragraphs and notes are in the order of their codes, and themes in ",
-      "their set order. Any linked tables are listed last."
+      "their set order. Any linked tables are listed last, in the order of ",
+      "their numbers, then by name."
     ),
 
     shiny::h5("Var Finder"),

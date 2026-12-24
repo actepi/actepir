@@ -148,6 +148,37 @@ test_that("a table's rows normalise to the labels shown", {
 
 })
 
+test_that("linked tables are listed in the order sqldta joins them", {
+
+  skip_if_no_episerver()
+  db <- live_db()
+
+  s <- db$query(.lbl_sql_sources("Analysis"))
+  s <- s[s$Layout == "properties", , drop = FALSE]
+  skip_if(!nrow(s), "Analysis has no ref.DataProperties")
+  # Every Link row, as SQL Server orders them by sqldta's rule: those with a
+  # number by that number, then the others by name
+  number <- "TRY_CAST(NULLIF(LTRIM(RTRIM(PropertyCode)), '') AS float)"
+  links <- db$query(sprintf(
+    "SELECT TableSchema, TableName, ColumnName, PropertyText
+     FROM [Analysis].[ref].[DataProperties]
+     WHERE PropertyType = N'Link' AND PropertyText <> ''
+     ORDER BY CASE WHEN %1$s IS NULL THEN 1 ELSE 0 END, %1$s, PropertyText",
+    number))
+  skip_if(!nrow(links), "No table of Analysis has a Link row")
+
+  name <- function(x, y) tolower(paste(trimws(x), trimws(y)))
+  for (x in split(links, name(links$TableSchema, links$TableName))) {
+    rows <- db$query(.lbl_sql_rows("Analysis", s, x$TableSchema[1],
+                                   x$TableName[1]))
+    shown <- .lbl_table(.lbl_normalise(rows))$dataset$links
+    expect_equal(name(shown$Key, shown$Table),
+                 unique(name(x$ColumnName, x$PropertyText)),
+                 label = paste(x$TableSchema[1], x$TableName[1], sep = "."))
+  }
+
+})
+
 test_that("the Table list's dataset labels follow the label table of each table", {
 
   skip_if_no_episerver()

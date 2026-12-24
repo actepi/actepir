@@ -978,8 +978,9 @@ test_that("each table takes its labels from the first label table holding rows",
     expect_equal(about, paste("Admitted patient care Dataset description First",
                               "paragraph. Second paragraph. Dataset notes",
                               "General Coded first. Coded second. Data quality",
-                              "Not coded. Linked tables APC_Extra (on",
-                              "PatientID)"))
+                              "Not coded. Linked tables APC_Diagnoses (on",
+                              "PatientID) APC_Procedures (on PatientID)",
+                              "APC_Extra (on PatientID)"))
 
     session$setInputs(table = "ED")
     expect_equal(info(), paste("Analysis.dbo.ED (table), 2 columns",
