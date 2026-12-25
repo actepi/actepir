@@ -8,12 +8,25 @@
 library(testthat)
 library(actepir)
 
-# One connection per test, closed when the test ends
-live_db <- function(env = parent.frame()) {
-  db <- .epi_connection()
-  withr::defer(db$disconnect(), envir = env)
-  db
-}
+# One connection per test, closed when the test ends. A closure holds the
+# answer to each query, so that a query the tests repeat, as most are, goes to
+# the server once.
+live_db <- local({
+
+  answers <- list()
+
+  function(env = parent.frame()) {
+    db <- .epi_connection()
+    withr::defer(db$disconnect(), envir = env)
+    ask <- db$query
+    db$query <- function(sql) {
+      if (is.null(answers[[sql]])) answers[[sql]] <<- ask(sql)
+      answers[[sql]]
+    }
+    db
+  }
+
+})
 
 # The tables of Analysis.dbo whose labels are checked: ACTGHSMYX, whose
 # labels test-labels.R also reads, and the first 30 others
@@ -103,10 +116,10 @@ test_that("episerver_getlabels() with ref.DataLabels named gives the labels it g
   }
   had <- !is.na(old$LabelName) & nzchar(trimws(old$LabelName))
   expect_setequal(key(new), unique(key(old)[had]))
-  for (k in seq_len(nrow(new))) {
-    expect_true(new$LabelName[k] %in% trimws(old$LabelName[key(old) == key(new)[k]]),
-                label = key(new)[k])
-  }
+  # All at once, as a table can have thousands of labels
+  expect_equal(setdiff(paste(key(new), new$LabelName, sep = "|"),
+                       paste(key(old), trimws(old$LabelName), sep = "|")[had]),
+               character())
 
 })
 
