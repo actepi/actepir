@@ -8,12 +8,25 @@
 library(testthat)
 library(actepir)
 
-# One connection per test, closed when the test ends
-live_db <- function(env = parent.frame()) {
-  db <- .epi_connection()
-  withr::defer(db$disconnect(), envir = env)
-  db
-}
+# One connection per test, closed when the test ends. A closure holds the
+# answer to each query, so that a query the tests repeat, as most are, goes to
+# the server once.
+live_db <- local({
+
+  answers <- list()
+
+  function(env = parent.frame()) {
+    db <- .epi_connection()
+    withr::defer(db$disconnect(), envir = env)
+    ask <- db$query
+    db$query <- function(sql) {
+      if (is.null(answers[[sql]])) answers[[sql]] <<- ask(sql)
+      answers[[sql]]
+    }
+    db
+  }
+
+})
 
 # The tables of Analysis.dbo whose labels are checked: ACTGHSMYX, whose
 # labels test-labels.R also reads, and the first 30 others
@@ -103,10 +116,10 @@ test_that("episerver_getlabels() with ref.DataLabels named gives the labels it g
   }
   had <- !is.na(old$LabelName) & nzchar(trimws(old$LabelName))
   expect_setequal(key(new), unique(key(old)[had]))
-  for (k in seq_len(nrow(new))) {
-    expect_true(new$LabelName[k] %in% trimws(old$LabelName[key(old) == key(new)[k]]),
-                label = key(new)[k])
-  }
+  # All at once, as a table can have thousands of labels
+  expect_equal(setdiff(paste(key(new), new$LabelName, sep = "|"),
+                       paste(key(old), trimws(old$LabelName), sep = "|")[had]),
+               character())
 
 })
 
@@ -141,6 +154,55 @@ test_that("collect_withlabels() applies the labels the lookup finds", {
       expect_equal(episerver_getlabels(episerver_quickconnect(t)),
                    .lbl_get(db$query, "Analysis", "dbo", t), label = t)
     }
+  }
+
+})
+
+test_that("in a join, each column takes the labels of its own table", {
+
+  skip_if_no_episerver()
+  # Lazy tables connect through ODBC themselves
+  skip_if_no_sqlserver_driver()
+
+  con <- episerver_connect()
+  withr::defer(DBI::dbDisconnect(con))
+  query <- function(sql) DBI::dbGetQuery(con, sql)
+
+  # Two tables that are not linked. The columns that both have take a suffix;
+  # the join itself is not run.
+  tables <- list(APC = episerver_lazytable(con, "APC"),
+                 ED  = episerver_lazytable(con, "ED"))
+  both <- intersect(colnames(tables$APC), colnames(tables$ED))
+  # ED's columns whose names APC has in another case take no labels, as the
+  # names match the same labels
+  apc_names <- setdiff(tolower(colnames(tables$APC)), tolower(both))
+  joined <- dplyr::inner_join(tables$APC, tables$ED, by = both[1],
+                              suffix = c(".APC", ".ED"))
+  labels <- suppressMessages(episerver_getlabels(joined))
+  expect_false(any(labels$Dataset == "ED" & tolower(labels$VarName) %in% apc_names))
+  for (t in names(tables)) {
+    own <- suppressMessages(.lbl_get(query, "Analysis", "dbo", t))
+    column <- colnames(tables[[t]])[match(tolower(own$VarName),
+                                          tolower(colnames(tables[[t]])))]
+    keep <- !is.na(column) & !column %in% both[1] &
+      !(t == "ED" & tolower(column) %in% apc_names)
+    own <- own[keep, ]
+    # A label keeps its table's spelling of a column that takes no suffix
+    own$VarName <- ifelse(column[keep] %in% both, paste0(column[keep], ".", t),
+                          own$VarName)
+    got <- labels[labels$Dataset == t & labels$VarName %in% own$VarName, ]
+    expect_equal(got, own, label = t)
+  }
+
+  # A column that the query gives twice, once under another name
+  sex <- episerver_lazytable(con, "ACTGHSMYX") |>
+    dplyr::distinct(SVYYEAR, RSEX_Y20)
+  data <- sex |>
+    dplyr::left_join(dplyr::rename(sex, other = RSEX_Y20), by = "SVYYEAR") |>
+    collect_withlabels()
+  for (column in c("RSEX_Y20", "other")) {
+    expect_true(all(c("Male", "Female") %in% names(attr(data[[column]], "labels"))),
+                label = column)
   }
 
 })

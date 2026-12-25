@@ -54,7 +54,7 @@ then \code{"Yes"}. EpiServer presents a self-signed certificate, so this must be
   }}
 }
 \value{
-A tibble of the labels in the layout of \code{DataLabels}: \code{Dataset} (the table's name), \code{VarName} (the column), \code{LabelType} (\code{Var} for a variable label, \code{Opt} for a value label), \code{DataCode} (the code of a value label) and \code{LabelName} (the label). Variable labels come first, then value labels in code order.
+A tibble of the labels in the layout of \code{DataLabels}: \code{Dataset} (the table's name), \code{VarName} (the column, as the label table writes it, or the new name when a lazy table renames it), \code{LabelType} (\code{Var} for a variable label, \code{Opt} for a value label), \code{DataCode} (the code of a value label) and \code{LabelName} (the label). Variable labels come first, then value labels in code order, for each table in turn.
 }
 \description{
 This function will allow the user to download the variable and value labels of a table on EpiServer, from the label tables of its database, as the Dataset Browser finds them.  The function will always search EpiServer and cannot be used for other servers of file locations.
@@ -62,9 +62,11 @@ This function will allow the user to download the variable and value labels of a
 \details{
 By default the labels come from the first label table of the table's database that holds rows for it: \code{ref.DataProperties}, then tables named \code{DataLabels}, then \code{DataLabelsNew}, then others whose name holds DataLabels, each in the \code{ref} schema before others (see \code{\link[=episerver_browse]{episerver_browse()}}). A table therefore keeps its labels while they move from \code{ref.DataLabels} to \code{ref.DataProperties}.
 
+For a lazy table that joins several tables, or that renames columns, each label is given the name that the query gives its column, so that each column takes the labels of the table it comes from. A table and its linked tables count as one dataset, as in the Stata command sqldta: a label filed under any of them applies to the column of its name, that of the first table first. Names match in any case, so when the names of two columns of the query differ only in case, the first alone takes labels.
+
 Giving any of \code{lbl_table}, \code{lbl_schema} and \code{lbl_db} reads the labels from that one label table instead, in either layout. Almost all non-administrative users will not need to use the lbl_* arguments.
 
-Rows from \code{ref.DataProperties} are returned in the layout of \code{DataLabels}. Only variable labels and value labels are returned; notes, display formats, dataset labels and linked tables are not. Codes and labels are trimmed of spaces, label types are read in any case, and only the first label of a column, or of a column's code, is kept. A message says when no label table holds labels for the table.
+Rows from \code{ref.DataProperties} are returned in the layout of \code{DataLabels}. Only variable labels and value labels are returned; notes, display formats, dataset labels and linked tables are not. Codes and labels are trimmed of spaces, label types are read in any case, and only the first label of a column, or of a column's code, is kept. A message says when no label table holds labels for a table.
 }
 \examples{
 \dontrun{

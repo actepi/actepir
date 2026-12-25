@@ -142,6 +142,11 @@
 #'   reads: when *Labels table* names one, the code names it in `lbl_schema`
 #'   and `lbl_table`.
 #'
+#' For a table with linked tables, listed on the *Collection* tab, the
+#' quickconnect and connect forms add `linked = TRUE`, which joins them to it
+#' (see [episerver_quickconnect()]). Their columns can then be added to the
+#' `select()` too.
+#'
 #' **Dictionary**
 #'
 #' *Download*, under the code button, gives the table's data dictionary as a
@@ -1245,11 +1250,12 @@ episerver_browse_stop <- function() {
 # quickconnect and none forms prefix their packages and the connect form
 # calls library(); `labels` collects with collect_withlabels(), naming the
 # label table `label_table` (its schema and name) when it is given,
-# otherwise with dplyr's collect().
+# otherwise with dplyr's collect(); `linked` joins the table's linked tables,
+# except in the none form, whose tb is already made.
 #' @noRd
 .browse_code <- function(db, schema, table, columns = character(),
                          mode = "quickconnect", declare = TRUE,
-                         labels = TRUE, label_table = NULL) {
+                         labels = TRUE, label_table = NULL, linked = FALSE) {
 
   # Package qualifier for inline (quickconnect / none) code
   q <- function(pkg, fn) if (declare) paste0(pkg, "::", fn) else fn
@@ -1288,6 +1294,7 @@ episerver_browse_stop <- function() {
   } else {
     sprintf('"%s", schema = "%s", db = "%s"', table, schema, db)
   }
+  if (linked) arg_tail <- paste0(arg_tail, ", linked = TRUE")
 
   if (mode == "quickconnect") {
     # Inline, package-qualified pipe; no intermediate 'tb'
@@ -1611,6 +1618,12 @@ episerver_browse_stop <- function() {
         "value labels the browser shows. If you have chosen a label table in ",
         "the sidebar, the code names it."
       )
+    ),
+    shiny::p(
+      "Some datasets are split across several tables, which the Collection ",
+      "tab of the main table lists as its linked tables. The code for the ",
+      "main table then has ", code("linked = TRUE"), ", which joins them, so ",
+      "you can also add their columns to the ", code("select()"), "."
     ),
 
     shiny::h5("Dictionaries"),
@@ -2568,7 +2581,8 @@ episerver_browse_app <- function(driver = NULL, max_attempts = NULL, ...,
                    mode    = or(input$insert_mode, "quickconnect"),
                    declare = isTRUE(input$declare_pkgs),
                    labels  = isTRUE(input$use_labels),
-                   label_table = label_table)
+                   label_table = label_table,
+                   linked  = any(labels()$rows$Type == "Link"))
     }
     shiny::observeEvent(input$insert_code, {
       ch <- tryCatch(chosen(), error = function(e) NULL)

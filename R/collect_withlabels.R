@@ -2,7 +2,7 @@
 #'
 #' This function is a wraparound function which combines the `episerver_getlabels` and `dplyr::collect` functions and feeds them to the `applydatalabels` function.  It will allow the user to collect the result of a lazy query with associated labels when the query is placed against an EpiServer location.  The function will always search EpiServer and cannot be used for other servers of file locations.
 #'
-#' The labels are those of the table the lazy query reads, from the first label table of its database that holds rows for it, as in the Dataset Browser (see [episerver_getlabels()]). Variable labels and value labels are applied; notes and the labels of linked tables are not. Almost all non-administrative users will not need to use the lbl_* arguments.
+#' The labels of a table come from the first label table of its database that holds rows for it, as in the Dataset Browser (see [episerver_getlabels()]). When the query joins several tables, each column takes the labels of the table it comes from, so the columns of linked tables, joined with `linked = TRUE` in [episerver_quickconnect()], are labelled too. Variable labels and value labels are applied; notes are not. Almost all non-administrative users will not need to use the lbl_* arguments.
 #'
 #' @param dataset A lazy query on an EpiServer table, such as one from
 #'   \code{\link{episerver_quickconnect}} or \code{\link{episerver_lazytable}}.
@@ -19,6 +19,11 @@
 #' # One-step process: apply labels as part of collect()
 #' # statement when a dbplyr lazy object is passed to it
 #' dat = episerver_quickconnect("APC") |>
+#'   collect_withlabels()
+#'
+#' # A dataset split across several tables, with the labels
+#' # of them all
+#' dat = episerver_quickconnect("Survey", linked = TRUE) |>
 #'   collect_withlabels()
 #'
 #' # One-step process: apply labels as part of collect()

@@ -200,6 +200,15 @@ Plan pull request 13 (`dev/notes/dataset-browser.md`) lists linked tables in the
 | The PDF of APC, compiled with pip's `typst` 0.13.7 | Linked tables in the same order. |
 | `dryrun_live.R` | 29 tests, 600 expectations, 0 failed, 4 skipped (those that need an ODBC driver). With `--without-dataproperties`, 29 tests, 594 expectations, 0 failed, 5 skipped, as the new test needs `ref.DataProperties`. |
 
+Plan pull request 14 (`dev/notes/dataset-browser.md`) adds `linked = TRUE` to the copied code of a table with linked tables, and three live tests of lazy tables. `fake_browse_episerver()` takes more label rows (`rows`), for the offline tests. The browser's other results were unchanged.
+
+| Run | Results |
+|---|---|
+| `episerver_browser.js`, Copy Code | The code copied for APC opens it with `actepir::episerver_quickconnect("APC", linked = TRUE)`. With `ref.DataLabels` chosen in Labels table, which holds no Link rows, the code is as before. |
+| `dryrun_live.R` | 32 tests, 603 expectations, 0 failed, 7 skipped (those that need an ODBC driver, the three new ones among them). With `--without-dataproperties`, 32 tests, 597 expectations, 0 failed, 8 skipped. |
+
+The seven live tests of lazy tables that the dry run skips need another stand-in, as dbplyr writes their SQL. The new ones were run once, with those of `test-episerver_getlabels_live.R`, on a connection of a class named `Microsoft SQL Server`, for which dbplyr writes T-SQL, whose queries the Python package `sqlglot` translated for DuckDB, on invented tables. Random joins and random split datasets, with names in random case and cells that held the name of their table and column, were also run on it, and each column's labels compared with those filed for the table and column in its cells. This found the labels that two names differing only in case shared, which no other test had. That stand-in is not in the repository.
+
 ## How it works
 
 - **Swapping in the fakes.** The apps reach EpiServer only through `.epi_connection()`, and the ABS service only through `.dsr_fetch_json()`.

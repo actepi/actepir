@@ -752,6 +752,26 @@ test_that("the code names the label table chosen", {
 
 })
 
+test_that("the code joins the linked tables of a table that has them", {
+
+  expect_equal(
+    .browse_code("Analysis", "dbo", "APC", "Sex", linked = TRUE),
+    paste0("data <- actepir::episerver_quickconnect(\"APC\", linked = TRUE) |>\n",
+           "  dplyr::select(Sex) |>\n",
+           "  actepir::collect_withlabels()\n")
+  )
+  expect_match(
+    .browse_code("HospitalAPC", "dbo", "APC", mode = "connect", linked = TRUE),
+    paste0("tb <- episerver_lazytable(conn, \"APC\", schema = \"dbo\", ",
+           "db = \"HospitalAPC\", linked = TRUE)\n"),
+    fixed = TRUE
+  )
+  # The none form starts from a tb already made
+  expect_equal(.browse_code("Analysis", "dbo", "APC", mode = "none", linked = TRUE),
+               .browse_code("Analysis", "dbo", "APC", mode = "none"))
+
+})
+
 # ── Page ────────────────────────────────────────────────────────────────────
 
 test_that("the page follows the app style: top bar, sidebar sections and tabs", {
@@ -1454,9 +1474,10 @@ test_that("the code button gives the code for the table and columns chosen", {
     session$setInputs(insert_code = 4)
   })
 
+  # dbo.APC has linked tables, and stage.APC has none
   expect_equal(sent, c(
     .browse_code("Analysis", "dbo", "APC", c("AgeYrs", "Sex"), "connect",
-                 declare = TRUE, labels = FALSE),
+                 declare = TRUE, labels = FALSE, linked = TRUE),
     .browse_code("Analysis", "stage", "APC", character(), "quickconnect"),
     .browse_code("Analysis", "stage", "APC", character(), "quickconnect",
                  label_table = c("ref", "DataLabels"))
@@ -1510,7 +1531,8 @@ test_that("the bug button opens a report that holds the settings but no labels",
     expect_match(details, "Code button: Copy Code", fixed = TRUE)
     expect_match(details, "table = \"APC\"", fixed = TRUE)
     expect_match(details, "col_table_rows_selected = 2", fixed = TRUE)
-    expect_match(details, "actepir::episerver_quickconnect(\"APC\")", fixed = TRUE)
+    expect_match(details, "actepir::episerver_quickconnect(\"APC\", linked = TRUE)",
+                 fixed = TRUE)
     expect_match(details, "dplyr::select(Sex)", fixed = TRUE)
     expect_match(details, "Window: 1920 x 961", fixed = TRUE)
     # No labels

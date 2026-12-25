@@ -24,8 +24,8 @@ episerver_dictionary(
 \arguments{
 \item{tables}{The tables: names of tables in \code{Analysis.dbo}, or full
 names, as \code{"database.schema.table"}, as character; or one lazy table
-from EpiServer, such as one from \code{\link[=episerver_quickconnect]{episerver_quickconnect()}}. Leave it
-out to give \code{db}.}
+from EpiServer, such as one from \code{\link[=episerver_quickconnect]{episerver_quickconnect()}}, which gives
+its first table when it joins several. Leave it out to give \code{db}.}
 
 \item{db}{A database, as character, in place of \code{tables}: the dictionaries
 of all its tables and views that have labels are written.}
